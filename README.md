@@ -1,4 +1,4 @@
-# Blockhead
+# <img src="docs/logo.gif" width="32" height="32" alt="Blockhead logo" align="absmiddle"> Blockhead
 
 Fast, tiny C++23 DNS blocker designed to replace AdGuard Home's core DNS path: blocklist filtering, serve-stale caching, hedged upstream racing, and a fixed-size query log in ~320 KB and ~5 MB RAM.
 
