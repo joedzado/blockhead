@@ -26,19 +26,22 @@ CXXFLAGS  += -ffunction-sections -fdata-sections -pthread
 LDFLAGS   ?= -Wl,--gc-sections -s -pthread
 endif
 LDFLAGS   += $(ARCH)
+LDLIBS    :=
 ifeq ($(TLS),1)
 CXXFLAGS  += -DBLOCKHEAD_TLS
 ifneq ($(OPENSSL_PREFIX),)
 CXXFLAGS  += -I$(OPENSSL_PREFIX)/include
-LDFLAGS   += -L$(OPENSSL_PREFIX)/lib -lssl -lcrypto
+LDFLAGS   += -L$(OPENSSL_PREFIX)/lib
+LDLIBS    += -lssl -lcrypto
 else ifneq ($(shell pkg-config --exists openssl 2>/dev/null && echo ok),)
 CXXFLAGS  += $(shell pkg-config --cflags openssl)
-LDFLAGS   += $(shell pkg-config --libs openssl)
+LDLIBS    += $(shell pkg-config --libs openssl)
 else ifeq ($(TARGET_OS),Darwin)
 CXXFLAGS  += -I/opt/homebrew/opt/openssl@3/include
-LDFLAGS   += -L/opt/homebrew/opt/openssl@3/lib -lssl -lcrypto
+LDFLAGS   += -L/opt/homebrew/opt/openssl@3/lib
+LDLIBS    += -lssl -lcrypto
 else
-LDFLAGS   += -lssl -lcrypto
+LDLIBS    += -lssl -lcrypto
 endif
 endif
 BUILD     ?= build
@@ -53,19 +56,19 @@ $(BUILD)/%.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(BUILD)/blockhead: $(BUILD)/src/main.o $(LIB_OBJ)
-	$(CXX) $(LDFLAGS) $^ -o $@
+	$(CXX) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
 $(BUILD)/cache_test: $(BUILD)/tests/cache_test.o $(LIB_OBJ)
-	$(CXX) $(LDFLAGS) $^ -o $@
+	$(CXX) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
 $(BUILD)/logview_test: $(BUILD)/tests/logview_test.o $(LIB_OBJ)
-	$(CXX) $(LDFLAGS) $^ -o $@
+	$(CXX) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
 $(BUILD)/features_test: $(BUILD)/tests/features_test.o $(LIB_OBJ)
-	$(CXX) $(LDFLAGS) $^ -o $@
+	$(CXX) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
 $(BUILD)/bench_filter: $(BUILD)/bench/bench_filter.o $(LIB_OBJ)
-	$(CXX) $(LDFLAGS) $^ -o $@
+	$(CXX) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
 asan:
 	$(MAKE) BUILD=build-asan OPT="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all" \
