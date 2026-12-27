@@ -1,0 +1,16 @@
+name = "blockhead"
+port = 3200
+
+[logging]
+enabled = true
+level = "warn"
+
+[resources.auth_db]
+type = "sqlite"
+path = "build/data/auth.db"
+pool_size = 4
+
+# Compiled in (src/settings.hpp): change a value, then rebuild.
+[app]
+# The Blockhead server's config file. The log, the lists and the pid file are found through it.
+config = "/etc/blockhead/blockhead.conf"

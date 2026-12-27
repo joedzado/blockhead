@@ -1,0 +1,24 @@
+# perfgate config. Paths are relative to this file.
+# Baseline is the first C++ filter. Against AdGuard Home's Go filter it stood at
+# allowed 19x, blocked 100x, load 2.7x; 100x on all three needs a mean of about 6x here.
+build  = "make -s build/bench_filter build/blockhead"
+parity = "tests/parity.sh"
+runs   = 7
+warmup = 1
+noise  = 0.05
+target = 6
+rounds = 12
+frozen = ["bench", "tests/parity.sh", "tests/gen_names.py", "tests/verdicts_go_test.go"]
+snapshot = ["build/bench_filter"]
+
+[bench.allowed]
+cmd    = "build/bench_filter bench/data allowed"
+metric = 'filter_allowed_ns ([0-9.]+)'
+
+[bench.blocked]
+cmd    = "build/bench_filter bench/data blocked"
+metric = 'filter_blocked_ns ([0-9.]+)'
+
+[bench.load]
+cmd    = "build/bench_filter bench/data load"
+metric = 'load_lists_ms ([0-9.]+)'

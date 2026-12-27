@@ -1,0 +1,52 @@
+# Example Blockhead configuration (/etc/blockhead/blockhead.conf)
+# One "key value" per line; '#' starts a comment.
+
+listen 0.0.0.0:53
+
+# Plain UDP/TCP upstreams (hedged racing selects fastest by smoothed RTT).
+upstream 1.1.1.1
+upstream 9.9.9.9
+
+# Encrypted upstreams (requires `make TLS=1`):
+# upstream tls://1.1.1.1:853
+# upstream https://cloudflare-dns.com/dns-query
+
+# Blocklists (local files or http(s):// URLs cached in `data`).
+data /var/lib/blockhead/lists
+list https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt
+refresh-hours 24
+
+# Optional precompiled rule index mapped at startup (`blockhead compile`).
+# index /var/lib/blockhead/rules.idx
+
+# Local DNS rewrites (A, AAAA, wildcard, or CNAME).
+# rewrite router.lan=192.168.1.1
+# rewrite *.home.lan=192.168.1.10
+# rewrite alias.lan=router.lan
+
+# Conditional forwarding for LAN zones.
+# forward lan=192.168.1.1
+# forward 1.168.192.in-addr.arpa=192.168.1.1
+
+# Per-client filtering exemptions.
+# bypass 192.168.1.50
+# bypass-schedule 192.168.1.0/24 08:00-17:00
+
+# Bounded cache and binary ring query log.
+cache-mb 4
+log /var/lib/blockhead/query.log
+log-mb 16
+pid /var/lib/blockhead/blockhead.pid
+
+# Optional Prometheus /metrics endpoint.
+# metrics-listen 127.0.0.1:9617
+
+# Optional DNS-over-TLS listener (requires `make TLS=1`).
+# dot-listen 0.0.0.0:853
+# dot-cert /etc/blockhead/fullchain.pem
+# dot-key /etc/blockhead/privkey.pem
+
+# Optional active/standby Virtual IP failover (IPv4 or IPv6).
+# vip 192.168.1.53/24
+# vip-iface eth0
+# vip-peer 192.168.1.2:53

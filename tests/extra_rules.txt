@@ -1,0 +1,29 @@
+! Rules the probe relies on that the three live lists do not hold.
+0.0.0.0 hosts-zero.probe.test
+127.0.0.1 hosts-loop.probe.test
+1.2.3.4 hosts-ip.probe.test
+:: hosts-sixzero.probe.test
+fd00::5 hosts-six.probe.test
+1.2.3.4 hosts-both.probe.test
+fd00::6 hosts-both.probe.test
+1.2.3.4 hosts-two.probe.test
+5.6.7.8 hosts-two.probe.test
+0.0.0.0 hosts-multi1.probe.test hosts-multi2.probe.test # trailing comment
+0.0.0.0 Hosts-Upper.Probe.Test
+1.2.3.4 hosts-allowed.probe.test
+@@||hosts-allowed.probe.test^
+0.0.0.0 hosts-netblock.probe.test
+||hosts-netblock.probe.test^
+bare-domain.probe.test
+0.0.0.0	hosts-tab.probe.test
+0.0.0.0   hosts-spaces.probe.test
+0.0.0.0 under_score.probe.test
+999.1.1.1 hosts-badip.probe.test
+0.0.0.0
+0.0.0.0 hosts-comment.probe.test#nospace
+1.2.3.4 -bad-.probe.test
+::1 hosts-v6loop.probe.test
+0.0.0.0 hosts-dot.probe.test.
+0.0.0.0 single
+1.2.3.4 hosts-opt.probe.test$important
+Bare-Upper.probe.test

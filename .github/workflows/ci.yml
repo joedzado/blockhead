@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            cxx: g++-14
+          - os: macos-15
+            cxx: clang++
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends g++-14 make pkg-config libssl-dev python3
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: brew install openssl@3
+      - name: Build & test (default + ASan/UBSan + E2E)
+        run: |
+          make -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu)" CXX="${{ matrix.cxx }}"
+          make -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu)" CXX="${{ matrix.cxx }}" test
+      - name: Build & test (TLS=1 + DoT E2E)
+        run: |
+          EXTRA=""
+          if [ "${{ runner.os }}" = "macOS" ]; then EXTRA="OPENSSL_PREFIX=$(brew --prefix openssl@3)"; fi
+          make -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu)" CXX="${{ matrix.cxx }}" BUILD=build-tls TLS=1 $EXTRA build-tls/blockhead build-tls/features_test
+          build-tls/features_test build/blockhead build-tls/blockhead
