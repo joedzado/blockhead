@@ -117,12 +117,14 @@ struct QueryLog::File {
                 }
                 head.strings_at -= static_cast<std::uint32_t>(len + 1);
                 block[head.strings_at] = static_cast<std::uint8_t>(len);
-                std::memcpy(block.data() + head.strings_at + 1, bytes.data(), len);
+                if (len > 0) {
+                    std::memcpy(block.data() + head.strings_at + 1, bytes.data(), len);
+                }
                 strings[i] = static_cast<std::uint16_t>(head.strings_at);
                 ++string_count;
                 return strings[i];
             }
-            if (block[at] == len && std::memcmp(block.data() + at + 1, bytes.data(), len) == 0) {
+            if (block[at] == len && (len == 0 || std::memcmp(block.data() + at + 1, bytes.data(), len) == 0)) {
                 return at;
             }
         }
@@ -238,10 +240,15 @@ void QueryLog::Writer::add(LogEvent event, std::string_view host, std::string_vi
     }
     auto* ring = bytes_.as<std::uint8_t>();
     auto put = [&](std::uint32_t at, const void* data, std::uint32_t n) {
+        if (n == 0) {
+            return;
+        }
         at &= k_bytes - 1;
         const std::uint32_t first = std::min(n, k_bytes - at);
         std::memcpy(ring + at, data, first);
-        std::memcpy(ring, static_cast<const std::uint8_t*>(data) + first, n - first);
+        if (n > first) {
+            std::memcpy(ring, static_cast<const std::uint8_t*>(data) + first, n - first);
+        }
     };
     put(head, &event, sizeof(event));
     put(head + sizeof(event), host.data(), event.name_len);
@@ -264,10 +271,15 @@ void QueryLog::wake() {
 void QueryLog::drain(Writer& w, std::int64_t wall_offset) {
     const auto* ring = w.bytes_.as<std::uint8_t>();
     auto get = [&](std::uint32_t at, void* out, std::uint32_t n) {
+        if (n == 0) {
+            return;
+        }
         at &= Writer::k_bytes - 1;
         const std::uint32_t first = std::min(n, Writer::k_bytes - at);
         std::memcpy(out, ring + at, first);
-        std::memcpy(static_cast<std::uint8_t*>(out) + first, ring, n - first);
+        if (n > first) {
+            std::memcpy(static_cast<std::uint8_t*>(out) + first, ring, n - first);
+        }
     };
     std::uint32_t tail = w.tail_.load(std::memory_order_relaxed);
     const std::uint32_t head = w.head_.load(std::memory_order_acquire);
