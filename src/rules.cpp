@@ -425,11 +425,14 @@ RuleSet RuleSet::compile(std::span<const ListInput> lists) {
                 scan(pieces[i]);
             }
         };
-        std::vector<std::jthread> helpers;
+        std::vector<std::thread> helpers;
         for (std::size_t i = 1; i < std::min<std::size_t>(cores, pieces.size()); ++i) {
             helpers.emplace_back(work);
         }
         work();
+        for (auto& h : helpers) {
+            h.join();
+        }
     }
     // A "||name^" line can be negated by a "||name^$badfilter" line anywhere
     // in the lists. Those lines went to the full parser's pile; find them

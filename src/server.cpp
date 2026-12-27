@@ -2557,7 +2557,7 @@ int Server::run() {
         }
         VipManager vip(config_.vip, std::move(vip_root));
         vip_ = &vip;
-        std::vector<std::jthread> threads;
+        std::vector<std::thread> threads;
         for (unsigned i = 0; i < workers; ++i) {
             threads.emplace_back([this, &counters, i] { udp_worker(counters[i]); });
         }
@@ -2614,6 +2614,9 @@ int Server::run() {
         const Fd wake(::socket(self.storage.ss_family, SOCK_DGRAM, 0));
         for (unsigned i = 0; i < workers; ++i) {
             ::sendto(wake.get(), "", 1, 0, self.get(), self.len);
+        }
+        for (auto& t : threads) {
+            t.join();
         }
     }
     vip_ = nullptr;

@@ -440,7 +440,7 @@ void test_e2e_server(const std::string& bin_path, const std::string& tls_bin_pat
 
     std::atomic<bool> stub_stop{false};
     std::atomic<int> stub_hits{0};
-    std::jthread stub_thread([&] {
+    std::thread stub_thread([&] {
         std::uint8_t buf[2048];
         while (!stub_stop.load(std::memory_order_relaxed)) {
             pollfd pfds[2] = {{.fd = stub_udp, .events = POLLIN, .revents = 0},
