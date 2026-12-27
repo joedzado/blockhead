@@ -1,6 +1,7 @@
 #include "blockhead/regex.hpp"
 
 #include <charconv>
+#include <cstring>
 #include <utility>
 
 namespace blockhead {
