@@ -6,9 +6,9 @@ Fast, tiny C++23 DNS blocker designed to replace AdGuard Home's core DNS path: b
 
 Measured with 226.7k filter rules (AdGuard DNS Filter, URLHaus, PhishTank/OpenPhish), loopback stub upstream, and every query logged (0 errors across all runs).
 
-![64-Client DNS Throughput (QPS)](docs/bench-qps.svg)
+![64-Client DNS Throughput (QPS)](docs/bench-qps.svg?v=0.2.1)
 
-![Latency, Startup & Memory](docs/bench-resources.svg)
+![Latency, Startup & Memory](docs/bench-resources.svg?v=0.2.1)
 
 | Metric | Blockhead Apple M4 (macOS) | AdGuard Apple M4 (macOS) | Blockhead Pi Zero 2 W (Linux) | Pi-hole FTL v6.9.1 Pi Zero 2 W | AdGuard Pi Zero 2 W (Linux) |
 |---|---|---|---|---|---|
@@ -24,7 +24,7 @@ Measured with 226.7k filter rules (AdGuard DNS Filter, URLHaus, PhishTank/OpenPh
 
 ### Embedded (Real ESP32-C3 Silicon, 5-Pass Alternating A/B)
 
-![ESP32-C3 Alternating A/B](docs/bench-esp32c3.svg)
+![ESP32-C3 Alternating A/B](docs/bench-esp32c3.svg?v=0.2.1)
 
 ## Migrating from AdGuard Home
 

@@ -129,7 +129,7 @@ int main(int argc, char** argv) {
             return compile_cmd(args.subspan(2));
         }
         if (command == "--version") {
-            std::puts("blockhead 0.2.0");
+            std::puts("blockhead 0.2.1");
             return 0;
         }
     } catch (const std::exception& e) {
