@@ -1006,14 +1006,12 @@ RuleSet RuleSet::compile(std::span<const ListInput> lists) {
     }
     set.buckets_.assign(cursor.begin(), cursor.end());
     set.tags_.assign(total + k_line, 0);
-    set.hashes_.resize(total);
-    set.meta_.resize(total);
+    set.entries_.resize(total);
     for (const auto* part : parts) {
         for (const auto& e : *part) {
             const std::size_t line = line_of(e.hash, set.line_shift_);
             const std::uint32_t at = cursor[line]++;
-            set.hashes_[at] = static_cast<std::uint32_t>(e.hash);
-            set.meta_[at] = static_cast<std::uint16_t>(e.meta | ((e.hash >> 24U) & 0xFF00U));
+            set.entries_[at] = (static_cast<std::uint32_t>(e.hash) << 8U) | e.meta;
             set.tags_[at] = tag_of(e.hash, set.line_shift_);
         }
     }
@@ -1060,8 +1058,7 @@ std::size_t RuleSet::memory_bytes() const {
     if (mmap_base_ != nullptr) {
         return mmap_size_;
     }
-    return (hashes_.size() * sizeof(std::uint32_t)) + (meta_.size() * sizeof(std::uint16_t)) +
-           (buckets_.size() * sizeof(std::uint32_t)) + tags_.size() +
+    return (entries_.size() * sizeof(std::uint32_t)) + (buckets_.size() * sizeof(std::uint32_t)) + tags_.size() +
            ((gram_bits_.size() + long_bits_.size() + short_bits_.size()) * sizeof(std::uint64_t)) +
            ((grams_long_.size() + grams_short_.size() + by_suffix_.size()) * sizeof(Gram));
 }
@@ -1073,19 +1070,19 @@ RuleSet::~RuleSet() {
 }
 
 RuleSet::RuleSet(RuleSet&& other) noexcept
-    : tags_(std::move(other.tags_)), hashes_(std::move(other.hashes_)), meta_(std::move(other.meta_)),
-      buckets_(std::move(other.buckets_)), line_shift_(other.line_shift_), label_counts_(other.label_counts_),
-      gram_bits_(std::move(other.gram_bits_)), long_bits_(std::move(other.long_bits_)),
-      short_bits_(std::move(other.short_bits_)), grams_long_(std::move(other.grams_long_)),
-      grams_short_(std::move(other.grams_short_)), by_suffix_(std::move(other.by_suffix_)),
-      probe_dot_end_(other.probe_dot_end_), always_(std::move(other.always_)),
+    : tags_(std::move(other.tags_)), entries_(std::move(other.entries_)), buckets_(std::move(other.buckets_)),
+      line_shift_(other.line_shift_), label_counts_(other.label_counts_), gram_bits_(std::move(other.gram_bits_)),
+      long_bits_(std::move(other.long_bits_)), short_bits_(std::move(other.short_bits_)),
+      grams_long_(std::move(other.grams_long_)), grams_short_(std::move(other.grams_short_)),
+      by_suffix_(std::move(other.by_suffix_)), probe_dot_end_(other.probe_dot_end_), always_(std::move(other.always_)),
       patterns_(std::move(other.patterns_)), host_addresses_(std::move(other.host_addresses_)),
       modifier_rules_(std::move(other.modifier_rules_)), dns_rewrites_(std::move(other.dns_rewrites_)),
       stats_(std::move(other.stats_)), mmap_base_(other.mmap_base_), mmap_size_(other.mmap_size_),
-      m_tags_(other.m_tags_), m_hashes_(other.m_hashes_), m_meta_(other.m_meta_), m_buckets_(other.m_buckets_),
+      m_tags_(other.m_tags_), m_entries_(other.m_entries_), m_buckets_(other.m_buckets_),
       m_gram_bits_(other.m_gram_bits_), m_long_bits_(other.m_long_bits_), m_short_bits_(other.m_short_bits_),
       m_grams_long_(other.m_grams_long_), m_grams_short_(other.m_grams_short_), m_by_suffix_(other.m_by_suffix_),
-      m_always_(other.m_always_), m_host_addresses_(other.m_host_addresses_) {
+      m_always_(other.m_always_), m_host_addresses_(other.m_host_addresses_), m_patterns_(other.m_patterns_),
+      m_tokens_(other.m_tokens_), m_strings_(other.m_strings_), m_regexes_(std::move(other.m_regexes_)) {
     other.mmap_base_ = nullptr;
     other.mmap_size_ = 0;
 }
@@ -1098,8 +1095,7 @@ RuleSet& RuleSet::operator=(RuleSet&& other) noexcept {
         munmap(mmap_base_, mmap_size_);
     }
     tags_ = std::move(other.tags_);
-    hashes_ = std::move(other.hashes_);
-    meta_ = std::move(other.meta_);
+    entries_ = std::move(other.entries_);
     buckets_ = std::move(other.buckets_);
     line_shift_ = other.line_shift_;
     label_counts_ = other.label_counts_;
@@ -1119,8 +1115,7 @@ RuleSet& RuleSet::operator=(RuleSet&& other) noexcept {
     mmap_base_ = other.mmap_base_;
     mmap_size_ = other.mmap_size_;
     m_tags_ = other.m_tags_;
-    m_hashes_ = other.m_hashes_;
-    m_meta_ = other.m_meta_;
+    m_entries_ = other.m_entries_;
     m_buckets_ = other.m_buckets_;
     m_gram_bits_ = other.m_gram_bits_;
     m_long_bits_ = other.m_long_bits_;
@@ -1130,6 +1125,10 @@ RuleSet& RuleSet::operator=(RuleSet&& other) noexcept {
     m_by_suffix_ = other.m_by_suffix_;
     m_always_ = other.m_always_;
     m_host_addresses_ = other.m_host_addresses_;
+    m_patterns_ = other.m_patterns_;
+    m_tokens_ = other.m_tokens_;
+    m_strings_ = other.m_strings_;
+    m_regexes_ = std::move(other.m_regexes_);
     other.mmap_base_ = nullptr;
     other.mmap_size_ = 0;
     return *this;
@@ -1138,8 +1137,9 @@ RuleSet& RuleSet::operator=(RuleSet&& other) noexcept {
 namespace {
 
 constexpr char k_idx_magic[8] = {'B', 'H', 'D', 'I', 'D', 'X', '0', '1'};
-constexpr std::uint32_t k_idx_version = 2;
+constexpr std::uint32_t k_idx_version = 4;
 constexpr std::uint32_t k_idx_endian = 0x01020304U;
+constexpr std::uint32_t k_no_regex = 0xFFFFFFFFU;
 
 struct IdxHeader {
     char magic[8];
@@ -1155,8 +1155,7 @@ struct IdxHeader {
     std::uint64_t n_regex;
     std::uint64_t n_always;
     std::uint64_t n_tags;
-    std::uint64_t n_hashes;
-    std::uint64_t n_meta;
+    std::uint64_t n_entries;
     std::uint64_t n_buckets;
     std::uint64_t n_gram_bits;
     std::uint64_t n_long_bits;
@@ -1167,6 +1166,8 @@ struct IdxHeader {
     std::uint64_t n_always_idx;
     std::uint64_t n_host_addrs;
     std::uint64_t n_patterns;
+    std::uint64_t n_tokens;
+    std::uint64_t n_strings;
     std::uint64_t patterns_bytes;
 };
 
@@ -1220,8 +1221,7 @@ bool get_pod(std::string_view& in, T& v) {
 
 bool RuleSet::save(const std::string& path) const {
     const auto tags = mmap_base_ != nullptr ? m_tags_ : std::span<const std::uint8_t>(tags_);
-    const auto hashes = mmap_base_ != nullptr ? m_hashes_ : std::span<const std::uint32_t>(hashes_);
-    const auto meta = mmap_base_ != nullptr ? m_meta_ : std::span<const std::uint16_t>(meta_);
+    const auto entries = mmap_base_ != nullptr ? m_entries_ : std::span<const std::uint32_t>(entries_);
     const auto buckets = mmap_base_ != nullptr ? m_buckets_ : std::span<const std::uint32_t>(buckets_);
     const auto gram_bits = mmap_base_ != nullptr ? m_gram_bits_ : std::span<const std::uint64_t>(gram_bits_);
     const auto long_bits = mmap_base_ != nullptr ? m_long_bits_ : std::span<const std::uint64_t>(long_bits_);
@@ -1232,33 +1232,57 @@ bool RuleSet::save(const std::string& path) const {
     const auto always = mmap_base_ != nullptr ? m_always_ : std::span<const std::uint32_t>(always_);
     const auto host_addrs = mmap_base_ != nullptr ? m_host_addresses_ : std::span<const HostAddress>(host_addresses_);
 
+    std::vector<MappedPattern> mp_owned;
+    std::vector<MappedToken> mt_owned;
+    std::string ms_owned;
     std::string pbuf;
-    for (const auto& p : patterns_) {
-        const std::uint32_t ntok = static_cast<std::uint32_t>(p.tokens.size());
-        put_pod(pbuf, ntok);
-        for (const auto& t : p.tokens) {
-            put_pod(pbuf, t.kind);
-            const std::uint32_t len = static_cast<std::uint32_t>(t.literal.size());
-            put_pod(pbuf, len);
-            pbuf.append(t.literal.data(), len);
-        }
-        const std::uint32_t nre = static_cast<std::uint32_t>(p.regex.size());
-        put_pod(pbuf, nre);
-        for (const auto& re : p.regex) {
+    if (mmap_base_ != nullptr) {
+        const auto n_re = static_cast<std::uint32_t>(m_regexes_.size());
+        put_pod(pbuf, n_re);
+        for (const auto& re : m_regexes_) {
             re.serialize(pbuf);
         }
-        const std::uint32_t tlen = static_cast<std::uint32_t>(p.text.size());
-        put_pod(pbuf, tlen);
-        pbuf.append(p.text.data(), tlen);
-        put_pod(pbuf, p.needs);
-        put_pod(pbuf, p.start);
-        const std::uint8_t ea = p.end_anchor ? 1 : 0;
-        const std::uint8_t ou = p.on_url ? 1 : 0;
-        put_pod(pbuf, ea);
-        put_pod(pbuf, ou);
-        put_pod(pbuf, p.rank);
-        put_pod(pbuf, p.list);
+    } else {
+        std::vector<const Regex*> regexes;
+        mp_owned.reserve(patterns_.size());
+        for (const auto& p : patterns_) {
+            MappedPattern mp{};
+            mp.needs = p.needs;
+            mp.tok_off = static_cast<std::uint32_t>(mt_owned.size());
+            mp.tok_len = static_cast<std::uint32_t>(p.tokens.size());
+            for (const auto& t : p.tokens) {
+                MappedToken mt{};
+                mt.kind = t.kind;
+                mt.lit_off = static_cast<std::uint32_t>(ms_owned.size());
+                mt.lit_len = static_cast<std::uint32_t>(t.literal.size());
+                ms_owned.append(t.literal.data(), t.literal.size());
+                mt_owned.push_back(mt);
+            }
+            mp.text_off = static_cast<std::uint32_t>(ms_owned.size());
+            mp.text_len = static_cast<std::uint32_t>(p.text.size());
+            ms_owned.append(p.text.data(), p.text.size());
+            if (!p.regex.empty()) {
+                mp.re_idx = static_cast<std::uint32_t>(regexes.size());
+                regexes.push_back(&p.regex.front());
+            } else {
+                mp.re_idx = k_no_regex;
+            }
+            mp.start = p.start;
+            mp.end_anchor = p.end_anchor ? 1 : 0;
+            mp.on_url = p.on_url ? 1 : 0;
+            mp.rank = p.rank;
+            mp.list = p.list;
+            mp_owned.push_back(mp);
+        }
+        const auto n_re = static_cast<std::uint32_t>(regexes.size());
+        put_pod(pbuf, n_re);
+        for (const Regex* re : regexes) {
+            re->serialize(pbuf);
+        }
     }
+    const auto m_pats = mmap_base_ != nullptr ? m_patterns_ : std::span<const MappedPattern>(mp_owned);
+    const auto m_toks = mmap_base_ != nullptr ? m_tokens_ : std::span<const MappedToken>(mt_owned);
+    const auto m_strs = mmap_base_ != nullptr ? m_strings_ : std::span<const char>(ms_owned.data(), ms_owned.size());
     const auto n_rw = static_cast<std::uint32_t>(dns_rewrites_.size());
     put_pod(pbuf, n_rw);
     for (const auto& rw : dns_rewrites_) {
@@ -1311,8 +1335,7 @@ bool RuleSet::save(const std::string& path) const {
     hdr.n_regex = stats_.regex;
     hdr.n_always = stats_.always;
     hdr.n_tags = tags.size();
-    hdr.n_hashes = hashes.size();
-    hdr.n_meta = meta.size();
+    hdr.n_entries = entries.size();
     hdr.n_buckets = buckets.size();
     hdr.n_gram_bits = gram_bits.size();
     hdr.n_long_bits = long_bits.size();
@@ -1322,18 +1345,19 @@ bool RuleSet::save(const std::string& path) const {
     hdr.n_by_suffix = by_suffix.size();
     hdr.n_always_idx = always.size();
     hdr.n_host_addrs = host_addrs.size();
-    hdr.n_patterns = patterns_.size();
+    hdr.n_patterns = m_pats.size();
+    hdr.n_tokens = m_toks.size();
+    hdr.n_strings = m_strs.size();
     hdr.patterns_bytes = pbuf.size();
 
     std::string buf;
-    buf.reserve(sizeof(hdr) + tags.size() + hashes.size_bytes() + meta.size_bytes() + buckets.size_bytes() +
-                gram_bits.size_bytes() + long_bits.size_bytes() + short_bits.size_bytes() +
-                grams_long.size_bytes() + grams_short.size_bytes() + by_suffix.size_bytes() + always.size_bytes() +
-                host_addrs.size_bytes() + pbuf.size() + 256);
+    buf.reserve(sizeof(hdr) + tags.size() + entries.size_bytes() + buckets.size_bytes() + gram_bits.size_bytes() +
+                long_bits.size_bytes() + short_bits.size_bytes() + grams_long.size_bytes() + grams_short.size_bytes() +
+                by_suffix.size_bytes() + always.size_bytes() + host_addrs.size_bytes() + m_pats.size_bytes() +
+                m_toks.size_bytes() + m_strs.size_bytes() + pbuf.size() + 256);
     buf.append(reinterpret_cast<const char*>(&hdr), sizeof(hdr));
     append_span(buf, tags, 64);
-    append_span(buf, hashes, 64);
-    append_span(buf, meta, 64);
+    append_span(buf, entries, 64);
     append_span(buf, buckets, 64);
     append_span(buf, gram_bits, 8);
     append_span(buf, long_bits, 8);
@@ -1343,6 +1367,9 @@ bool RuleSet::save(const std::string& path) const {
     append_span(buf, by_suffix, 8);
     append_span(buf, always, 8);
     append_span(buf, host_addrs, 8);
+    append_span(buf, m_pats, 8);
+    append_span(buf, m_toks, 4);
+    append_span(buf, m_strs, 1);
     pad_to(buf, 8);
     buf.append(pbuf);
     hdr.total_size = buf.size();
@@ -1413,8 +1440,7 @@ std::optional<RuleSet> RuleSet::load_mapped(const std::string& path) {
     const auto* bytes = static_cast<const std::uint8_t*>(base);
     std::size_t off = sizeof(hdr);
     if (!take_span(bytes, size, off, hdr.n_tags, rs.m_tags_, 64) ||
-        !take_span(bytes, size, off, hdr.n_hashes, rs.m_hashes_, 64) ||
-        !take_span(bytes, size, off, hdr.n_meta, rs.m_meta_, 64) ||
+        !take_span(bytes, size, off, hdr.n_entries, rs.m_entries_, 64) ||
         !take_span(bytes, size, off, hdr.n_buckets, rs.m_buckets_, 64) ||
         !take_span(bytes, size, off, hdr.n_gram_bits, rs.m_gram_bits_, 8) ||
         !take_span(bytes, size, off, hdr.n_long_bits, rs.m_long_bits_, 8) ||
@@ -1423,7 +1449,10 @@ std::optional<RuleSet> RuleSet::load_mapped(const std::string& path) {
         !take_span(bytes, size, off, hdr.n_grams_short, rs.m_grams_short_, 8) ||
         !take_span(bytes, size, off, hdr.n_by_suffix, rs.m_by_suffix_, 8) ||
         !take_span(bytes, size, off, hdr.n_always_idx, rs.m_always_, 8) ||
-        !take_span(bytes, size, off, hdr.n_host_addrs, rs.m_host_addresses_, 8)) {
+        !take_span(bytes, size, off, hdr.n_host_addrs, rs.m_host_addresses_, 8) ||
+        !take_span(bytes, size, off, hdr.n_patterns, rs.m_patterns_, 8) ||
+        !take_span(bytes, size, off, hdr.n_tokens, rs.m_tokens_, 4) ||
+        !take_span(bytes, size, off, hdr.n_strings, rs.m_strings_, 1)) {
         return std::nullopt;
     }
     const std::size_t rem = off % 8;
@@ -1434,48 +1463,17 @@ std::optional<RuleSet> RuleSet::load_mapped(const std::string& path) {
         return std::nullopt;
     }
     std::string_view pview(reinterpret_cast<const char*>(bytes + off), static_cast<std::size_t>(hdr.patterns_bytes));
-    rs.patterns_.reserve(static_cast<std::size_t>(hdr.n_patterns));
-    for (std::uint64_t i = 0; i < hdr.n_patterns; ++i) {
-        Pattern p;
-        std::uint32_t ntok = 0;
-        if (!get_pod(pview, ntok) || ntok > 1024) {
+    std::uint32_t n_re = 0;
+    if (!get_pod(pview, n_re) || n_re > 65536) {
+        return std::nullopt;
+    }
+    rs.m_regexes_.reserve(n_re);
+    for (std::uint32_t r = 0; r < n_re; ++r) {
+        auto re = Regex::deserialize(pview);
+        if (!re) {
             return std::nullopt;
         }
-        p.tokens.resize(ntok);
-        for (auto& t : p.tokens) {
-            std::uint32_t len = 0;
-            if (!get_pod(pview, t.kind) || !get_pod(pview, len) || len > 4096 || pview.size() < len) {
-                return std::nullopt;
-            }
-            t.literal.assign(pview.data(), len);
-            pview.remove_prefix(len);
-        }
-        std::uint32_t nre = 0;
-        if (!get_pod(pview, nre) || nre > 1) {
-            return std::nullopt;
-        }
-        for (std::uint32_t r = 0; r < nre; ++r) {
-            auto re = Regex::deserialize(pview);
-            if (!re) {
-                return std::nullopt;
-            }
-            p.regex.push_back(std::move(*re));
-        }
-        std::uint32_t tlen = 0;
-        if (!get_pod(pview, tlen) || tlen > 4096 || pview.size() < tlen) {
-            return std::nullopt;
-        }
-        p.text.assign(pview.data(), tlen);
-        pview.remove_prefix(tlen);
-        std::uint8_t ea = 0;
-        std::uint8_t ou = 0;
-        if (!get_pod(pview, p.needs) || !get_pod(pview, p.start) || !get_pod(pview, ea) || !get_pod(pview, ou) ||
-            !get_pod(pview, p.rank) || !get_pod(pview, p.list)) {
-            return std::nullopt;
-        }
-        p.end_anchor = ea != 0;
-        p.on_url = ou != 0;
-        rs.patterns_.push_back(std::move(p));
+        rs.m_regexes_.push_back(std::move(*re));
     }
     std::uint32_t n_rw = 0;
     if (!get_pod(pview, n_rw) || n_rw > 65536) {
@@ -1552,10 +1550,7 @@ std::optional<RuleSet> RuleSet::load_mapped(const std::string& path) {
         return std::nullopt;
     }
     // Sanity-check mapped table sizes and bounds so a malformed index cannot OOB in match().
-    if (rs.m_hashes_.size() != rs.m_meta_.size()) {
-        return std::nullopt;
-    }
-    if (!rs.m_hashes_.empty() && rs.m_tags_.size() < rs.m_hashes_.size() + k_line) {
+    if (!rs.m_entries_.empty() && rs.m_tags_.size() < rs.m_entries_.size() + k_line) {
         return std::nullopt;
     }
     if (rs.line_shift_ < 64) {
@@ -1567,12 +1562,13 @@ std::optional<RuleSet> RuleSet::load_mapped(const std::string& path) {
             return std::nullopt;
         }
         for (std::size_t i = 0; i + 1 < rs.m_buckets_.size(); ++i) {
-            if (rs.m_buckets_[i] > rs.m_buckets_[i + 1] || rs.m_buckets_[i + 1] > rs.m_hashes_.size()) {
+            if (rs.m_buckets_[i] > rs.m_buckets_[i + 1] || rs.m_buckets_[i + 1] > rs.m_entries_.size()) {
                 return std::nullopt;
             }
         }
     } else if (!rs.m_buckets_.empty()) {
-        if (rs.m_buckets_.size() < 2 || rs.m_buckets_[0] > rs.m_buckets_[1] || rs.m_buckets_[1] > rs.m_hashes_.size()) {
+        if (rs.m_buckets_.size() < 2 || rs.m_buckets_[0] > rs.m_buckets_[1] ||
+            rs.m_buckets_[1] > rs.m_entries_.size()) {
             return std::nullopt;
         }
     }
@@ -1585,24 +1581,37 @@ std::optional<RuleSet> RuleSet::load_mapped(const std::string& path) {
     if (!rs.m_short_bits_.empty() && rs.m_short_bits_.size() != (1ULL << (k_long_bits - 6U))) {
         return std::nullopt;
     }
-    // Sanity-check pattern indices in mapped tables.
+    // Sanity-check mapped pattern spans and indices.
+    for (const auto& mp : rs.m_patterns_) {
+        if (mp.tok_off > rs.m_tokens_.size() || mp.tok_len > rs.m_tokens_.size() - mp.tok_off ||
+            mp.text_off > rs.m_strings_.size() || mp.text_len > rs.m_strings_.size() - mp.text_off ||
+            (mp.re_idx != k_no_regex && mp.re_idx >= rs.m_regexes_.size())) {
+            return std::nullopt;
+        }
+    }
+    for (const auto& mt : rs.m_tokens_) {
+        if (mt.lit_off > rs.m_strings_.size() || mt.lit_len > rs.m_strings_.size() - mt.lit_off) {
+            return std::nullopt;
+        }
+    }
+    const std::size_t n_pats = rs.m_patterns_.size();
     for (const auto& g : rs.m_grams_long_) {
-        if (g.pattern >= rs.patterns_.size()) {
+        if (g.pattern >= n_pats) {
             return std::nullopt;
         }
     }
     for (const auto& g : rs.m_grams_short_) {
-        if (g.pattern >= rs.patterns_.size()) {
+        if (g.pattern >= n_pats) {
             return std::nullopt;
         }
     }
     for (const auto& g : rs.m_by_suffix_) {
-        if (g.pattern >= rs.patterns_.size()) {
+        if (g.pattern >= n_pats) {
             return std::nullopt;
         }
     }
     for (const auto idx : rs.m_always_) {
-        if (idx >= rs.patterns_.size()) {
+        if (idx >= n_pats) {
             return std::nullopt;
         }
     }
@@ -1805,6 +1814,58 @@ bool RuleSet::pattern_matches(const Pattern& p, std::string_view host, std::uint
     return false;
 }
 
+bool RuleSet::pattern_matches_mapped(const MappedPattern& p, std::string_view host, std::uint32_t valid_prefix) const {
+    if (p.re_idx != k_no_regex) {
+        return m_regexes_[p.re_idx].search(host);
+    }
+    std::array<char, k_max_host + 8> url_buf{};
+    std::string_view subject = host;
+    if (p.on_url != 0 && p.start != Start::label) {
+        std::memcpy(url_buf.data(), "http://", 7);
+        std::memcpy(url_buf.data() + 7, host.data(), host.size());
+        subject = {url_buf.data(), host.size() + 7};
+    }
+    const auto tokens = m_tokens_.subspan(p.tok_off, p.tok_len);
+    const char* strs = m_strings_.data();
+    auto here = [&](this auto&& self, std::size_t ti, std::size_t si) -> bool {
+        if (ti == tokens.size()) {
+            return p.end_anchor == 0 || si == subject.size();
+        }
+        const MappedToken& t = tokens[ti];
+        switch (t.kind) {
+            case Token::Kind::literal: {
+                const std::string_view lit(strs + t.lit_off, t.lit_len);
+                return subject.substr(si).starts_with(lit) && self(ti + 1, si + lit.size());
+            }
+            case Token::Kind::separator:
+                if (si < subject.size() && is_separator(subject[si]) && self(ti + 1, si + 1)) {
+                    return true;
+                }
+                return si == subject.size() && self(ti + 1, si);
+            case Token::Kind::any:
+                for (std::size_t s = si; s <= subject.size(); ++s) {
+                    if (self(ti + 1, s)) {
+                        return true;
+                    }
+                }
+                return false;
+        }
+        return false;
+    };
+    if (p.start == Start::begin) {
+        return here(0, 0);
+    }
+    for (std::size_t s = 0; s <= subject.size(); ++s) {
+        if (p.start == Start::label && s != 0 && (s < 2 || subject[s - 1] != '.' || s > valid_prefix)) {
+            continue;
+        }
+        if (here(0, s)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void RuleSet::consider(const Pattern& p, std::uint32_t index, std::string_view host, std::uint32_t valid_prefix,
                        int& best_rank, Verdict& best) const {
     if (p.rank > best_rank && pattern_matches(p, host, valid_prefix)) {
@@ -1816,9 +1877,26 @@ void RuleSet::consider(const Pattern& p, std::uint32_t index, std::string_view h
     }
 }
 
+void RuleSet::consider_idx(std::uint32_t index, std::string_view host, std::uint32_t valid_prefix, int& best_rank,
+                           Verdict& best) const {
+    if (mmap_base_ != nullptr) {
+        const MappedPattern& p = m_patterns_[index];
+        if (p.rank > best_rank && pattern_matches_mapped(p, host, valid_prefix)) {
+            best_rank = p.rank;
+            best = {.action = (p.rank & k_allow) != 0 ? Action::allow : Action::block,
+                    .list = p.list,
+                    .rule = index,
+                    .important = (p.rank & k_important) != 0};
+        }
+        return;
+    }
+    consider(patterns_[index], index, host, valid_prefix, best_rank, best);
+}
+
 Verdict RuleSet::match(std::string_view host) const {
     const auto buckets = mmap_base_ != nullptr ? m_buckets_ : std::span<const std::uint32_t>(buckets_);
-    if (host.empty() || host.size() > k_max_host || (buckets.empty() && patterns_.empty())) {
+    const std::size_t n_pats = mmap_base_ != nullptr ? m_patterns_.size() : patterns_.size();
+    if (host.empty() || host.size() > k_max_host || (buckets.empty() && n_pats == 0)) {
         return {};
     }
     const auto* name = reinterpret_cast<const std::uint8_t*>(host.data());
@@ -1862,8 +1940,7 @@ Verdict RuleSet::match(std::string_view host) const {
     std::uint8_t exact_list = 0;
 
     const auto tags = mmap_base_ != nullptr ? m_tags_ : std::span<const std::uint8_t>(tags_);
-    const auto hashes = mmap_base_ != nullptr ? m_hashes_ : std::span<const std::uint32_t>(hashes_);
-    const auto meta_arr = mmap_base_ != nullptr ? m_meta_ : std::span<const std::uint16_t>(meta_);
+    const auto entries = mmap_base_ != nullptr ? m_entries_ : std::span<const std::uint32_t>(entries_);
     const auto by_suffix = mmap_base_ != nullptr ? m_by_suffix_ : std::span<const Gram>(by_suffix_);
     const SuffixHasher hasher(name + plain_len, plain_len);
     const std::uint8_t* tag_at = tags.data();
@@ -1879,19 +1956,16 @@ Verdict RuleSet::match(std::string_view host) const {
             continue;
         }
         const std::uint64_t h = hasher.suffix(plain_len - at);
+        const std::uint32_t want_hi = static_cast<std::uint32_t>(h) << 8U;
         const std::size_t line = line_of(h, line_shift_);
         const std::uint32_t first = bucket_at[line];
         const std::uint32_t count = bucket_at[line + 1] - first;
         for_each_tag(tag_at + first, count, tag_of(h, line_shift_), [&](std::uint32_t slot) {
-            const std::uint32_t i = first + slot;
-            if (hashes[i] != static_cast<std::uint32_t>(h)) {
+            const std::uint32_t entry = entries[first + slot];
+            if ((entry & 0xFFFFFF00U) != want_hi) {
                 return;
             }
-            const std::uint16_t both = meta_arr[i];
-            if ((both >> 8U) != static_cast<std::uint8_t>(h >> 32U)) {
-                return;
-            }
-            const auto meta = static_cast<std::uint8_t>(both);
+            const auto meta = static_cast<std::uint8_t>(entry);
             if ((meta & k_kind) == k_pattern_mark) {
                 for (const auto& g : std::ranges::equal_range(by_suffix, h, {}, &Gram::key)) {
                     bool possible = g.head == 0;
@@ -1899,7 +1973,7 @@ Verdict RuleSet::match(std::string_view host) const {
                         possible = starts[k] + k_gram <= host.size() && load32(host.data() + starts[k]) == g.head;
                     }
                     if (possible) {
-                        consider(patterns_[g.pattern], g.pattern, host, valid_prefix, best_rank, best);
+                        consider_idx(g.pattern, host, valid_prefix, best_rank, best);
                     }
                 }
                 return;
@@ -1929,8 +2003,8 @@ Verdict RuleSet::match(std::string_view host) const {
 
     if ((seen >> k_cls_percent) != 0) {
         // Not a host name: the index assumes name bytes, so try every rule.
-        for (std::uint32_t i = 0; i < patterns_.size(); ++i) {
-            consider(patterns_[i], i, host, valid_prefix, best_rank, best);
+        for (std::uint32_t i = 0; i < n_pats; ++i) {
+            consider_idx(i, host, valid_prefix, best_rank, best);
         }
     } else {
         const auto gram_bits = mmap_base_ != nullptr ? m_gram_bits_ : std::span<const std::uint64_t>(gram_bits_);
@@ -1943,7 +2017,7 @@ Verdict RuleSet::match(std::string_view host) const {
         const std::size_t size = host.size();
         auto search = [&](std::span<const Gram> table, std::uint64_t key) {
             for (const auto& g : std::ranges::equal_range(table, key, {}, &Gram::key)) {
-                consider(patterns_[g.pattern], g.pattern, host, valid_prefix, best_rank, best);
+                consider_idx(g.pattern, host, valid_prefix, best_rank, best);
             }
         };
         auto probe = [&](std::size_t at) {
@@ -1986,8 +2060,12 @@ Verdict RuleSet::match(std::string_view host) const {
         }
         bool exact_seen = !wide;
         for (const auto index : always) {
-            const Pattern& p = patterns_[index];
-            if ((p.needs & ~seen) != 0 || (!p.regex.empty() && !p.regex.front().may_match(host))) {
+            const std::uint64_t needs = mmap_base_ != nullptr ? m_patterns_[index].needs : patterns_[index].needs;
+            const Regex* re =
+                mmap_base_ != nullptr
+                    ? (m_patterns_[index].re_idx != k_no_regex ? &m_regexes_[m_patterns_[index].re_idx] : nullptr)
+                    : (!patterns_[index].regex.empty() ? &patterns_[index].regex.front() : nullptr);
+            if ((needs & ~seen) != 0 || (re != nullptr && !re->may_match(host))) {
                 continue;
             }
             // The wide scan lumps the letters together; get the exact byte
@@ -1998,11 +2076,11 @@ Verdict RuleSet::match(std::string_view host) const {
                 for (std::size_t i = 0; i < host.size(); ++i) {
                     seen |= 1ULL << k_cls[name[i]];
                 }
-                if ((p.needs & ~seen) != 0) {
+                if ((needs & ~seen) != 0) {
                     continue;
                 }
             }
-            consider(p, index, host, valid_prefix, best_rank, best);
+            consider_idx(index, host, valid_prefix, best_rank, best);
         }
     }
 

@@ -1,159 +1,135 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 988" width="840" height="988" role="img" aria-label="BLOCKHEAD v0.2.0 vs ADGUARD v0.107.79 — 64-CLIENT THROUGHPUT">
-  <defs>
-    <style>
-      .h1 { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace; fill: #e6edf3; font-size: 15px; font-weight: 700; }
-      .sub { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace; fill: #8b949e; font-size: 11.5px; }
-      .gh { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace; fill: #e6edf3; font-size: 13px; font-weight: 700; }
-      .lbl { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace; font-size: 12px; }
-      .val { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace; fill: #e6edf3; font-size: 12px; }
-      .mul { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace; fill: #8b949e; font-size: 11px; }
-      .foot { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace; fill: #8b949e; font-size: 11px; }
-    </style>
-  </defs>
-  <rect x="0.5" y="0.5" width="839" height="987" rx="10" fill="#0d1117" stroke="#30363d"/>
-  <text x="24" y="32" class="h1">BLOCKHEAD v0.2.0 vs ADGUARD v0.107.79 — 64-CLIENT THROUGHPUT</text>
-  <text x="24" y="52" class="sub">Queries per second (QPS) · loopback stub upstream · higher is better</text>
-  <line x1="24" y1="66" x2="816" y2="66" stroke="#21262d"/>
-  <text x="24" y="96" class="gh">Cache hit</text>
-  <text x="32" y="119" class="lbl" fill="#38bdf8">Blockhead Apple M4 (macOS)</text>
-  <rect x="274" y="107" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="107" width="386.2" height="16" rx="3" fill="#38bdf8"/>
-  <text x="752" y="119" text-anchor="end" class="val">210.3k</text>
-  <text x="808" y="119" text-anchor="end" class="mul">2.3×</text>
-  <text x="32" y="141" class="lbl" fill="#fb7185">AdGuard Apple M4 (macOS)</text>
-  <rect x="274" y="129" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="129" width="170.1" height="16" rx="3" fill="#fb7185"/>
-  <text x="752" y="141" text-anchor="end" class="val">92.6k</text>
-  <text x="32" y="166" class="lbl" fill="#34d399">Blockhead Celeron J4125 (Linux)</text>
-  <rect x="274" y="154" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="154" width="209.4" height="16" rx="3" fill="#34d399"/>
-  <text x="752" y="166" text-anchor="end" class="val">114.0k</text>
-  <text x="808" y="166" text-anchor="end" class="mul">5.3×</text>
-  <text x="32" y="188" class="lbl" fill="#f97316">AdGuard Celeron J4125 (Linux)</text>
-  <rect x="274" y="176" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="176" width="39.6" height="16" rx="3" fill="#f97316"/>
-  <text x="752" y="188" text-anchor="end" class="val">21.6k</text>
-  <text x="32" y="213" class="lbl" fill="#fbbf24">Blockhead Pi Zero 2 W (Linux)</text>
-  <rect x="274" y="201" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="201" width="50.1" height="16" rx="3" fill="#fbbf24"/>
-  <text x="752" y="213" text-anchor="end" class="val">27.3k</text>
-  <text x="808" y="213" text-anchor="end" class="mul">6.6×</text>
-  <text x="32" y="235" class="lbl" fill="#c084fc">AdGuard Pi Zero 2 W (Linux)</text>
-  <rect x="274" y="223" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="223" width="7.6" height="16" rx="3" fill="#c084fc"/>
-  <text x="752" y="235" text-anchor="end" class="val">4.1k</text>
-  <text x="24" y="272" class="gh">Blocked</text>
-  <text x="32" y="295" class="lbl" fill="#38bdf8">Blockhead Apple M4 (macOS)</text>
-  <rect x="274" y="283" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="283" width="386.1" height="16" rx="3" fill="#38bdf8"/>
-  <text x="752" y="295" text-anchor="end" class="val">210.2k</text>
-  <text x="808" y="295" text-anchor="end" class="mul">2.4×</text>
-  <text x="32" y="317" class="lbl" fill="#fb7185">AdGuard Apple M4 (macOS)</text>
-  <rect x="274" y="305" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="305" width="161.2" height="16" rx="3" fill="#fb7185"/>
-  <text x="752" y="317" text-anchor="end" class="val">87.8k</text>
-  <text x="32" y="342" class="lbl" fill="#34d399">Blockhead Celeron J4125 (Linux)</text>
-  <rect x="274" y="330" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="330" width="217.2" height="16" rx="3" fill="#34d399"/>
-  <text x="752" y="342" text-anchor="end" class="val">118.3k</text>
-  <text x="808" y="342" text-anchor="end" class="mul">5.6×</text>
-  <text x="32" y="364" class="lbl" fill="#f97316">AdGuard Celeron J4125 (Linux)</text>
-  <rect x="274" y="352" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="352" width="39.1" height="16" rx="3" fill="#f97316"/>
-  <text x="752" y="364" text-anchor="end" class="val">21.3k</text>
-  <text x="32" y="389" class="lbl" fill="#fbbf24">Blockhead Pi Zero 2 W (Linux)</text>
-  <rect x="274" y="377" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="377" width="51.1" height="16" rx="3" fill="#fbbf24"/>
-  <text x="752" y="389" text-anchor="end" class="val">27.8k</text>
-  <text x="808" y="389" text-anchor="end" class="mul">12×</text>
-  <text x="32" y="411" class="lbl" fill="#c084fc">AdGuard Pi Zero 2 W (Linux)</text>
-  <rect x="274" y="399" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="399" width="4.2" height="16" rx="3" fill="#c084fc"/>
-  <text x="752" y="411" text-anchor="end" class="val">2.3k</text>
-  <text x="24" y="448" class="gh">Rewrite</text>
-  <text x="32" y="471" class="lbl" fill="#38bdf8">Blockhead Apple M4 (macOS)</text>
-  <rect x="274" y="459" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="459" width="394.2" height="16" rx="3" fill="#38bdf8"/>
-  <text x="752" y="471" text-anchor="end" class="val">214.6k</text>
-  <text x="808" y="471" text-anchor="end" class="mul">2.1×</text>
-  <text x="32" y="493" class="lbl" fill="#fb7185">AdGuard Apple M4 (macOS)</text>
-  <rect x="274" y="481" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="481" width="186.5" height="16" rx="3" fill="#fb7185"/>
-  <text x="752" y="493" text-anchor="end" class="val">101.6k</text>
-  <text x="32" y="518" class="lbl" fill="#34d399">Blockhead Celeron J4125 (Linux)</text>
-  <rect x="274" y="506" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="506" width="249.2" height="16" rx="3" fill="#34d399"/>
-  <text x="752" y="518" text-anchor="end" class="val">135.7k</text>
-  <text x="808" y="518" text-anchor="end" class="mul">4.9×</text>
-  <text x="32" y="540" class="lbl" fill="#f97316">AdGuard Celeron J4125 (Linux)</text>
-  <rect x="274" y="528" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="528" width="50.6" height="16" rx="3" fill="#f97316"/>
-  <text x="752" y="540" text-anchor="end" class="val">27.6k</text>
-  <text x="32" y="565" class="lbl" fill="#fbbf24">Blockhead Pi Zero 2 W (Linux)</text>
-  <rect x="274" y="553" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="553" width="58.8" height="16" rx="3" fill="#fbbf24"/>
-  <text x="752" y="565" text-anchor="end" class="val">32.0k</text>
-  <text x="808" y="565" text-anchor="end" class="mul">6.3×</text>
-  <text x="32" y="587" class="lbl" fill="#c084fc">AdGuard Pi Zero 2 W (Linux)</text>
-  <rect x="274" y="575" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="575" width="9.3" height="16" rx="3" fill="#c084fc"/>
-  <text x="752" y="587" text-anchor="end" class="val">5.1k</text>
-  <text x="24" y="624" class="gh">Live mix</text>
-  <text x="32" y="647" class="lbl" fill="#38bdf8">Blockhead Apple M4 (macOS)</text>
-  <rect x="274" y="635" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="635" width="172.1" height="16" rx="3" fill="#38bdf8"/>
-  <text x="752" y="647" text-anchor="end" class="val">93.7k</text>
-  <text x="808" y="647" text-anchor="end" class="mul">1.2×</text>
-  <text x="32" y="669" class="lbl" fill="#fb7185">AdGuard Apple M4 (macOS)</text>
-  <rect x="274" y="657" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="657" width="139.8" height="16" rx="3" fill="#fb7185"/>
-  <text x="752" y="669" text-anchor="end" class="val">76.1k</text>
-  <text x="32" y="694" class="lbl" fill="#34d399">Blockhead Celeron J4125 (Linux)</text>
-  <rect x="274" y="682" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="682" width="207.6" height="16" rx="3" fill="#34d399"/>
-  <text x="752" y="694" text-anchor="end" class="val">113.1k</text>
-  <text x="808" y="694" text-anchor="end" class="mul">5.6×</text>
-  <text x="32" y="716" class="lbl" fill="#f97316">AdGuard Celeron J4125 (Linux)</text>
-  <rect x="274" y="704" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="704" width="37.0" height="16" rx="3" fill="#f97316"/>
-  <text x="752" y="716" text-anchor="end" class="val">20.1k</text>
-  <text x="32" y="741" class="lbl" fill="#fbbf24">Blockhead Pi Zero 2 W (Linux)</text>
-  <rect x="274" y="729" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="729" width="45.1" height="16" rx="3" fill="#fbbf24"/>
-  <text x="752" y="741" text-anchor="end" class="val">24.6k</text>
-  <text x="808" y="741" text-anchor="end" class="mul">7.1×</text>
-  <text x="32" y="763" class="lbl" fill="#c084fc">AdGuard Pi Zero 2 W (Linux)</text>
-  <rect x="274" y="751" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="751" width="6.4" height="16" rx="3" fill="#c084fc"/>
-  <text x="752" y="763" text-anchor="end" class="val">3.5k</text>
-  <text x="24" y="800" class="gh">Cache miss</text>
-  <text x="32" y="823" class="lbl" fill="#38bdf8">Blockhead Apple M4 (macOS)</text>
-  <rect x="274" y="811" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="811" width="24.3" height="16" rx="3" fill="#38bdf8"/>
-  <text x="752" y="823" text-anchor="end" class="val">13.2k</text>
-  <text x="808" y="823" text-anchor="end" class="mul">1.5×</text>
-  <text x="32" y="845" class="lbl" fill="#fb7185">AdGuard Apple M4 (macOS)</text>
-  <rect x="274" y="833" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="833" width="15.8" height="16" rx="3" fill="#fb7185"/>
-  <text x="752" y="845" text-anchor="end" class="val">8.6k</text>
-  <text x="32" y="870" class="lbl" fill="#34d399">Blockhead Celeron J4125 (Linux)</text>
-  <rect x="274" y="858" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="858" width="81.4" height="16" rx="3" fill="#34d399"/>
-  <text x="752" y="870" text-anchor="end" class="val">44.3k</text>
-  <text x="808" y="870" text-anchor="end" class="mul">3.7×</text>
-  <text x="32" y="892" class="lbl" fill="#f97316">AdGuard Celeron J4125 (Linux)</text>
-  <rect x="274" y="880" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="880" width="22.0" height="16" rx="3" fill="#f97316"/>
-  <text x="752" y="892" text-anchor="end" class="val">12.0k</text>
-  <text x="32" y="917" class="lbl" fill="#fbbf24">Blockhead Pi Zero 2 W (Linux)</text>
-  <rect x="274" y="905" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="905" width="17.7" height="16" rx="3" fill="#fbbf24"/>
-  <text x="752" y="917" text-anchor="end" class="val">9.6k</text>
-  <text x="808" y="917" text-anchor="end" class="mul">5.5×</text>
-  <text x="32" y="939" class="lbl" fill="#c084fc">AdGuard Pi Zero 2 W (Linux)</text>
-  <rect x="274" y="927" width="406" height="16" rx="3" fill="#161b22"/>
-  <rect x="274" y="927" width="3.2" height="16" rx="3" fill="#c084fc"/>
-  <text x="752" y="939" text-anchor="end" class="val">1.7k</text>
-  <line x1="24" y1="954" x2="816" y2="954" stroke="#21262d"/>
-  <text x="24" y="974" class="foot">Right column: Blockhead speedup over AdGuard on the same hardware · 226.7k rules · 0 errors</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 772" width="840" height="772" role="img" aria-label="BLOCKHEAD vs PI-HOLE v6.9.1 vs ADGUARD v0.107.79 — 64-CLIENT QPS">
+  <defs><style>
+    :root {
+      --bg: #f4f3ef; --ink: #111211; --dim: #5d5e59; --faint: #8c8c84;
+      --rule: #d6d4cc; --rule-strong: #111211; --wash: #e8e6de;
+      --signal: #0d7a7f; --warn: #b45309; --mid: #7d7e76;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f100f; --ink: #eeede8; --dim: #9a9b93; --faint: #676861;
+        --rule: #252623; --rule-strong: #eeede8; --wash: #1a1b19;
+        --signal: #2dd4bf; --warn: #fbbf24; --mid: #7d7e76;
+      }
+    }
+    .bg { fill: var(--bg); stroke: var(--rule); }
+    .h1 { font-family: var(--mono); fill: var(--ink); font-size: 14px; font-weight: 700; letter-spacing: 0.04em; }
+    .sub { font-family: var(--mono); fill: var(--dim); font-size: 11px; }
+    .gh { font-family: var(--mono); fill: var(--dim); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; }
+    .lbl { font-family: var(--mono); font-size: 12px; fill: var(--dim); }
+    .lbl-bh { font-family: var(--mono); font-size: 12px; fill: var(--ink); font-weight: 600; }
+    .val { font-family: var(--mono); fill: var(--dim); font-size: 12px; }
+    .val-bh { font-family: var(--mono); fill: var(--ink); font-size: 12px; font-weight: 600; }
+    .mul { font-family: var(--mono); fill: var(--signal); font-size: 11px; font-weight: 700; }
+    .track { fill: var(--wash); }
+    .bar-bh { fill: var(--signal); }
+    .bar-alt { fill: var(--warn); }
+    .bar-comp { fill: var(--mid); }
+    .rule-strong { stroke: var(--rule-strong); }
+    .rule { stroke: var(--rule); }
+    .foot { font-family: var(--mono); fill: var(--faint); font-size: 10.5px; }
+  </style></defs>
+  <rect x="0.5" y="0.5" width="839" height="771" class="bg"/>
+  <rect x="24" y="21" width="8" height="8" class="bar-bh"/>
+  <text x="40" y="30" class="h1">BLOCKHEAD vs PI-HOLE v6.9.1 vs ADGUARD v0.107.79 — 64-CLIENT QPS</text>
+  <text x="24" y="50" class="sub">Queries per second (QPS) · 226,697 list lines · loopback stub upstream · higher is better</text>
+  <line x1="24" y1="64" x2="816" y2="64" class="rule-strong"/>
+  <text x="24" y="92" class="gh">CACHE HIT</text>
+  <text x="24" y="114" class="lbl-bh">Blockhead · Apple M4</text>
+  <rect x="268" y="103" width="402" height="14" class="track"/>
+  <rect x="268" y="103" width="340.9" height="14" class="bar-bh"/>
+  <text x="744" y="114" text-anchor="end" class="val-bh">178.1k</text>
+  <text x="816" y="114" text-anchor="end" class="mul">4.8x</text>
+  <text x="24" y="138" class="lbl">AdGuard · Apple M4</text>
+  <rect x="268" y="127" width="402" height="14" class="track"/>
+  <rect x="268" y="127" width="70.6" height="14" class="bar-comp"/>
+  <text x="744" y="138" text-anchor="end" class="val">36.9k</text>
+  <text x="24" y="162" class="lbl-bh">Blockhead · Pi Zero 2 W</text>
+  <rect x="268" y="151" width="402" height="14" class="track"/>
+  <rect x="268" y="151" width="61.2" height="14" class="bar-bh"/>
+  <text x="744" y="162" text-anchor="end" class="val-bh">32.0k</text>
+  <text x="816" y="162" text-anchor="end" class="mul">7.1x/8.3x</text>
+  <text x="24" y="186" class="lbl">Pi-hole FTL · Pi Zero 2 W</text>
+  <rect x="268" y="175" width="402" height="14" class="track"/>
+  <rect x="268" y="175" width="8.6" height="14" class="bar-alt"/>
+  <text x="744" y="186" text-anchor="end" class="val">4.5k</text>
+  <text x="24" y="210" class="lbl">AdGuard · Pi Zero 2 W</text>
+  <rect x="268" y="199" width="402" height="14" class="track"/>
+  <rect x="268" y="199" width="7.3" height="14" class="bar-comp"/>
+  <text x="744" y="210" text-anchor="end" class="val">3.8k</text>
+  <line x1="24" y1="236" x2="816" y2="236" class="rule"/>
+  <text x="24" y="256" class="gh">BLOCKED</text>
+  <text x="24" y="278" class="lbl-bh">Blockhead · Apple M4</text>
+  <rect x="268" y="267" width="402" height="14" class="track"/>
+  <rect x="268" y="267" width="390.7" height="14" class="bar-bh"/>
+  <text x="744" y="278" text-anchor="end" class="val-bh">204.1k</text>
+  <text x="816" y="278" text-anchor="end" class="mul">3.7x</text>
+  <text x="24" y="302" class="lbl">AdGuard · Apple M4</text>
+  <rect x="268" y="291" width="402" height="14" class="track"/>
+  <rect x="268" y="291" width="105.6" height="14" class="bar-comp"/>
+  <text x="744" y="302" text-anchor="end" class="val">55.2k</text>
+  <text x="24" y="326" class="lbl-bh">Blockhead · Pi Zero 2 W</text>
+  <rect x="268" y="315" width="402" height="14" class="track"/>
+  <rect x="268" y="315" width="63.4" height="14" class="bar-bh"/>
+  <text x="744" y="326" text-anchor="end" class="val-bh">33.1k</text>
+  <text x="816" y="326" text-anchor="end" class="mul">10.1x/22.3x</text>
+  <text x="24" y="350" class="lbl">Pi-hole FTL · Pi Zero 2 W</text>
+  <rect x="268" y="339" width="402" height="14" class="track"/>
+  <rect x="268" y="339" width="6.3" height="14" class="bar-alt"/>
+  <text x="744" y="350" text-anchor="end" class="val">3.3k</text>
+  <text x="24" y="374" class="lbl">AdGuard · Pi Zero 2 W</text>
+  <rect x="268" y="363" width="402" height="14" class="track"/>
+  <rect x="268" y="363" width="6.0" height="14" class="bar-comp"/>
+  <text x="744" y="374" text-anchor="end" class="val">1.5k</text>
+  <line x1="24" y1="400" x2="816" y2="400" class="rule"/>
+  <text x="24" y="420" class="gh">LIVE MIX</text>
+  <text x="24" y="442" class="lbl-bh">Blockhead · Apple M4</text>
+  <rect x="268" y="431" width="402" height="14" class="track"/>
+  <rect x="268" y="431" width="361.2" height="14" class="bar-bh"/>
+  <text x="744" y="442" text-anchor="end" class="val-bh">80.9k</text>
+  <text x="816" y="442" text-anchor="end" class="mul">6.2x</text>
+  <text x="24" y="466" class="lbl">AdGuard · Apple M4</text>
+  <rect x="268" y="455" width="402" height="14" class="track"/>
+  <rect x="268" y="455" width="57.9" height="14" class="bar-comp"/>
+  <text x="744" y="466" text-anchor="end" class="val">13.0k</text>
+  <text x="24" y="490" class="lbl-bh">Blockhead · Pi Zero 2 W</text>
+  <rect x="268" y="479" width="402" height="14" class="track"/>
+  <rect x="268" y="479" width="132.6" height="14" class="bar-bh"/>
+  <text x="744" y="490" text-anchor="end" class="val-bh">29.7k</text>
+  <text x="816" y="490" text-anchor="end" class="mul">16.1x/12.2x</text>
+  <text x="24" y="514" class="lbl">AdGuard · Pi Zero 2 W</text>
+  <rect x="268" y="503" width="402" height="14" class="track"/>
+  <rect x="268" y="503" width="10.9" height="14" class="bar-comp"/>
+  <text x="744" y="514" text-anchor="end" class="val">2.4k</text>
+  <text x="24" y="538" class="lbl">Pi-hole FTL · Pi Zero 2 W</text>
+  <rect x="268" y="527" width="402" height="14" class="track"/>
+  <rect x="268" y="527" width="8.2" height="14" class="bar-alt"/>
+  <text x="744" y="538" text-anchor="end" class="val">1.8k</text>
+  <line x1="24" y1="564" x2="816" y2="564" class="rule"/>
+  <text x="24" y="584" class="gh">CACHE MISS (STUB UPSTREAM)</text>
+  <text x="24" y="606" class="lbl-bh">Blockhead · Apple M4</text>
+  <rect x="268" y="595" width="402" height="14" class="track"/>
+  <rect x="268" y="595" width="360.3" height="14" class="bar-bh"/>
+  <text x="744" y="606" text-anchor="end" class="val-bh">12.5k</text>
+  <text x="816" y="606" text-anchor="end" class="mul">2.0x</text>
+  <text x="24" y="630" class="lbl">AdGuard · Apple M4</text>
+  <rect x="268" y="619" width="402" height="14" class="track"/>
+  <rect x="268" y="619" width="184.4" height="14" class="bar-comp"/>
+  <text x="744" y="630" text-anchor="end" class="val">6.4k</text>
+  <text x="24" y="654" class="lbl-bh">Blockhead · Pi Zero 2 W</text>
+  <rect x="268" y="643" width="402" height="14" class="track"/>
+  <rect x="268" y="643" width="267.6" height="14" class="bar-bh"/>
+  <text x="744" y="654" text-anchor="end" class="val-bh">9.3k</text>
+  <text x="816" y="654" text-anchor="end" class="mul">40x/5.7x</text>
+  <text x="24" y="678" class="lbl">AdGuard · Pi Zero 2 W</text>
+  <rect x="268" y="667" width="402" height="14" class="track"/>
+  <rect x="268" y="667" width="46.8" height="14" class="bar-comp"/>
+  <text x="744" y="678" text-anchor="end" class="val">1.6k</text>
+  <text x="24" y="702" class="lbl">Pi-hole FTL · Pi Zero 2 W</text>
+  <rect x="268" y="691" width="402" height="14" class="track"/>
+  <rect x="268" y="691" width="6.8" height="14" class="bar-alt"/>
+  <text x="744" y="702" text-anchor="end" class="val">0.24k</text>
+  <line x1="24" y1="738" x2="816" y2="738" class="rule"/>
+  <text x="24" y="758" class="foot">Measured 2026-12-27: Apple M4 (macOS) &amp; Pi Zero 2 W (ARM64 Linux). Blockhead uses --index v4.</text>
 </svg>

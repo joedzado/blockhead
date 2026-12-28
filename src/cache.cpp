@@ -24,8 +24,12 @@ std::uint64_t mix(std::uint64_t a, std::uint64_t b) {
     return static_cast<std::uint64_t>(product) ^ static_cast<std::uint64_t>(product >> 64);
 }
 
-// An arena starts at one page; a quiet house never needs more of most of them.
+// An arena starts at one OS page; a quiet house never needs more of most of them.
+#if defined(__APPLE__)
 constexpr std::size_t k_start_bytes = 16384;
+#else
+constexpr std::size_t k_start_bytes = 4096;
+#endif
 
 std::size_t entry_size(std::size_t key_len, std::size_t message_len) {
     return (sizeof(Entry) + key_len + message_len + 7) & ~std::size_t{7};

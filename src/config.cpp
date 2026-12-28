@@ -1,7 +1,8 @@
 #include <algorithm>
 #include <arpa/inet.h>
 #include <charconv>
-#include <fstream>
+#include <cstdio>
+#include <cstring>
 #include <stdexcept>
 
 #include "blockhead/server.hpp"
@@ -213,12 +214,33 @@ void set_option(Config& config, std::string_view key, std::string_view value) {
 }
 
 void load_config(Config& config, const std::string& path) {
-    std::ifstream in(path);
-    if (!in) {
+    std::FILE* fp = std::fopen(path.c_str(), "rb");
+    if (fp == nullptr) {
         throw std::runtime_error("cannot read " + path);
     }
+    struct Closer {
+        std::FILE* f;
+        ~Closer() {
+            std::fclose(f);
+        }
+    } closer{fp};
     std::string line;
-    for (unsigned n = 1; std::getline(in, line); ++n) {
+    char chunk[1024];
+    for (unsigned n = 1;; ++n) {
+        line.clear();
+        bool got_any = false;
+        while (std::fgets(chunk, sizeof(chunk), fp) != nullptr) {
+            got_any = true;
+            const std::size_t len = std::strlen(chunk);
+            if (len > 0 && chunk[len - 1] == '\n') {
+                line.append(chunk, len - 1);
+                break;
+            }
+            line.append(chunk, len);
+        }
+        if (!got_any) {
+            break;
+        }
         std::string_view text = line;
         // A '#' starts a comment at the start of a line or after a space.
         for (std::size_t at = text.find('#'); at != std::string_view::npos; at = text.find('#', at + 1)) {

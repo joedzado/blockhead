@@ -8,7 +8,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
-#include <fstream>
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <netinet/in.h>
@@ -52,17 +51,16 @@ bool write_atomic(const std::string& path, std::string_view content) {
         return false;
     }
     const std::string tmp = path + ".tmp";
-    {
-        std::ofstream out(tmp, std::ios::trunc | std::ios::binary);
-        if (!out) {
-            return false;
-        }
-        out.write(content.data(), static_cast<std::streamsize>(content.size()));
-        out.flush();
-        if (!out) {
-            ::unlink(tmp.c_str());
-            return false;
-        }
+    std::FILE* fp = std::fopen(tmp.c_str(), "wb");
+    if (fp == nullptr) {
+        return false;
+    }
+    const bool ok = (content.empty() || std::fwrite(content.data(), 1, content.size(), fp) == content.size()) &&
+                    std::fflush(fp) == 0;
+    const bool closed = std::fclose(fp) == 0;
+    if (!ok || !closed) {
+        ::unlink(tmp.c_str());
+        return false;
     }
     if (::rename(tmp.c_str(), path.c_str()) != 0) {
         ::unlink(tmp.c_str());
@@ -372,14 +370,24 @@ bool load_vip_file(const std::string& path, VipConfig& out) {
     if (path.empty()) {
         return false;
     }
-    std::ifstream in(path);
-    if (!in) {
+    std::FILE* fp = std::fopen(path.c_str(), "rb");
+    if (fp == nullptr) {
         return false;
     }
+    struct Closer {
+        std::FILE* f;
+        ~Closer() {
+            std::fclose(f);
+        }
+    } closer{fp};
     VipConfig parsed;
-    std::string line;
-    while (std::getline(in, line)) {
-        const std::string_view t = trim(line);
+    char buf[512];
+    while (std::fgets(buf, sizeof(buf), fp) != nullptr) {
+        std::size_t len = std::strlen(buf);
+        while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r')) {
+            --len;
+        }
+        const std::string_view t = trim(std::string_view(buf, len));
         if (t.empty() || t.front() == '#') {
             continue;
         }

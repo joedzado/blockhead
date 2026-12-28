@@ -10,18 +10,21 @@ Measured with 226.7k filter rules (AdGuard DNS Filter, URLHaus, PhishTank/OpenPh
 
 ![Latency, Startup & Memory](docs/bench-resources.svg)
 
-| Metric | Blockhead Apple M4 (macOS) | AdGuard Apple M4 (macOS) | Blockhead Celeron J4125 (Linux) | AdGuard Celeron J4125 (Linux) | Blockhead Pi Zero 2 W (Linux) | AdGuard Pi Zero 2 W (Linux) |
-|---|---|---|---|---|---|---|
-| Startup | 13 ms | 181 ms | 28 ms | 903 ms | 141 ms | 2,858 ms |
-| Peak RSS after load | 9.0 MB | 242.1 MB | 7.8 MB | 259.2 MB | 9.1 MB | 189.6 MB |
-| Filter (allowed / blocked) | 29 / 29 ns | 1,908 / 3,812 ns | 181 / 206 ns | 10.6 / 22.0 µs | 1,116 / 1,032 ns | 55.0 / 122.4 µs |
-| Load lists | 3.1 ms | 107.6 ms | 21.1 ms | 554.7 ms | 114.7 ms | 2,563.4 ms |
-| 1-client p50 (hit / miss) | 18 / 81 µs | 39 / 157 µs | 31 / 95 µs | 140 / 282 µs | 100 / 417 µs | 887 / 1,851 µs |
-| Cache hit (64 clients) | 210.3k qps | 92.6k qps | 114.0k qps | 21.6k qps | 27.3k qps | 4.1k qps |
-| Cache miss (64 clients) | 13.2k qps | 8.6k qps | 44.3k qps | 12.0k qps | 9.6k qps | 1.7k qps |
-| Blocked (64 clients) | 210.2k qps | 87.8k qps | 118.3k qps | 21.3k qps | 27.8k qps | 2.3k qps |
-| Rewrite (64 clients) | 214.6k qps | 101.6k qps | 135.7k qps | 27.6k qps | 32.0k qps | 5.1k qps |
-| Live mix (64 clients) | 93.7k qps | 76.1k qps | 113.1k qps | 20.1k qps | 24.6k qps | 3.5k qps |
+| Metric | Blockhead Apple M4 (macOS) | AdGuard Apple M4 (macOS) | Blockhead Pi Zero 2 W (Linux) | Pi-hole FTL v6.9.1 Pi Zero 2 W | AdGuard Pi Zero 2 W (Linux) |
+|---|---|---|---|---|---|
+| Startup (`--index`) | 37 ms | 386 ms | 7.5 ms | 797 ms | 2,872 ms |
+| Peak RSS after load | 5.3 MB | 186.9 MB | 3.5 MB (1.03 MB idle) | 32.8 MB | 159.1 MB |
+| Binary size | ~350 KB | 34 MB | 0.62 MB (static) | 29.0 MB | 33.0 MB |
+| 1-client p50 (hit / blocked) | 14 / 17 µs | 35 / 54 µs | 102 / 101 µs | 274 / 516 µs | 873 / 1,262 µs |
+| Cache hit (64 clients) | 178.1k qps | 36.9k qps | 32.0k qps | 4.5k qps | 3.8k qps |
+| Cache miss (64 clients) | 12.5k qps | 6.4k qps | 9.3k qps | 0.24k qps | 1.6k qps |
+| Blocked (64 clients) | 204.1k qps | 55.2k qps | 33.1k qps | 3.3k qps | 1.5k qps |
+| Rewrite (64 clients) | 183.3k qps | 61.7k qps | 35.0k qps | 4.3k qps | 5.1k qps |
+| Live mix (64 clients) | 80.9k qps | 13.0k qps | 29.7k qps | 1.8k qps | 2.4k qps |
+
+### Embedded (Real ESP32-C3 Silicon, 5-Pass Alternating A/B)
+
+![ESP32-C3 Alternating A/B](docs/bench-esp32c3.svg)
 
 ## Migrating from AdGuard Home
 

@@ -1,8 +1,8 @@
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
-#include <iostream>
-#include <print>
+#include <cstring>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -23,11 +23,16 @@ std::vector<std::string> strings(std::span<char*> args) {
 // exception rule, - no rule.
 int check(std::span<char*> paths) {
     const auto rules = blockhead::compile_files(strings(paths));
-    std::string name;
     std::string out;
-    while (std::getline(std::cin, name)) {
+    char buf[1024];
+    while (std::fgets(buf, sizeof(buf), stdin) != nullptr) {
+        std::size_t len = std::strlen(buf);
+        while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r')) {
+            --len;
+        }
+        const std::string_view name(buf, len);
         const auto v = rules.match(name);
-        out += name;
+        out.append(name);
         out += '\t';
         out += v.action == blockhead::Action::block ? 'B' : (v.action == blockhead::Action::allow ? 'A' : '-');
         out += '\n';
@@ -41,14 +46,14 @@ int stats(std::span<char*> paths) {
     const auto rules = blockhead::compile_files(strings(paths));
     const std::chrono::duration<double, std::milli> ms = std::chrono::steady_clock::now() - t0;
     const auto& st = rules.stats();
-    std::println("read and compile {:.1f} ms, index {:.2f} MB", ms.count(),
-                 static_cast<double>(rules.memory_bytes()) / (1024.0 * 1024.0));
-    std::println("rules {}: plain {}, exact {}, pattern {}, regex {} (tried on every name: {})",
-                 st.plain + st.exact + st.pattern + st.regex, st.plain, st.exact, st.pattern, st.regex, st.always);
-    std::println("skipped: cosmetic {}, too wide {}, negated {}, unsupported {}", st.cosmetic, st.too_wide, st.negated,
-                 st.unsupported);
+    std::printf("read and compile %.1f ms, index %.2f MB\n", ms.count(),
+                static_cast<double>(rules.memory_bytes()) / (1024.0 * 1024.0));
+    std::printf("rules %zu: plain %zu, exact %zu, pattern %zu, regex %zu (tried on every name: %zu)\n",
+                st.plain + st.exact + st.pattern + st.regex, st.plain, st.exact, st.pattern, st.regex, st.always);
+    std::printf("skipped: cosmetic %zu, too wide %zu, negated %zu, unsupported %zu\n", st.cosmetic, st.too_wide,
+                st.negated, st.unsupported);
     for (const auto& sample : st.unsupported_samples) {
-        std::println("  unsupported: {}", sample);
+        std::printf("  unsupported: %s\n", sample.c_str());
     }
     return 0;
 }
@@ -92,8 +97,9 @@ int compile_cmd(std::span<char*> args) {
         throw std::runtime_error("cannot write index " + out_path);
     }
     const auto& st = rules.stats();
-    std::println("compiled {} rules ({} plain, {} exact, {} pattern, {} regex) to {}",
-                 st.plain + st.exact + st.pattern + st.regex, st.plain, st.exact, st.pattern, st.regex, out_path);
+    std::printf("compiled %zu rules (%zu plain, %zu exact, %zu pattern, %zu regex) to %s\n",
+                st.plain + st.exact + st.pattern + st.regex, st.plain, st.exact, st.pattern, st.regex,
+                out_path.c_str());
     return 0;
 }
 
@@ -123,25 +129,27 @@ int main(int argc, char** argv) {
             return compile_cmd(args.subspan(2));
         }
         if (command == "--version") {
-            std::println("blockhead 0.2.0");
+            std::puts("blockhead 0.2.0");
             return 0;
         }
     } catch (const std::exception& e) {
-        std::println(stderr, "blockhead: {}", e.what());
+        std::fprintf(stderr, "blockhead: %s\n", e.what());
         return 1;
     }
-    std::println(stderr, "usage: blockhead serve --config FILE\n"
-                         "       blockhead serve --listen ADDR:PORT --upstream ADDR[:PORT]... [--list FILE-OR-URL]...\n"
-                         "                  [--rewrite NAME=IP|TARGET]... [--bypass IP[/PREFIX]]...\n"
-                         "                  [--bypass-schedule 'IP[/PREFIX] HH:MM-HH:MM']... [--forward SUFFIX=UPSTREAM]...\n"
-                         "                  [--data DIR] [--refresh-hours N] [--threads N] [--cache-mb N]\n"
-                         "                  [--log FILE] [--log-mb N] [--pid FILE] [--index FILE]\n"
-                         "                  [--metrics-listen ADDR:PORT] [--dot-listen ADDR:PORT --dot-cert FILE --dot-key FILE]\n"
-                         "                  [--vip IP[/PREFIX]] [--vip-iface IFACE] [--vip-peer IP[:PORT]]...\n"
-                         "       blockhead compile OUT.idx LIST...\n"
-                         "       blockhead log FILE [-n N] [--blocked] [--name TEXT]\n"
-                         "       blockhead report FILE [HOURS]\n"
-                         "       blockhead check LIST... < names\n"
-                         "       blockhead stats LIST...");
+    std::fputs(
+        "usage: blockhead serve --config FILE\n"
+        "       blockhead serve --listen ADDR:PORT --upstream ADDR[:PORT]... [--list FILE-OR-URL]...\n"
+        "                  [--rewrite NAME=IP|TARGET]... [--bypass IP[/PREFIX]]...\n"
+        "                  [--bypass-schedule 'IP[/PREFIX] HH:MM-HH:MM']... [--forward SUFFIX=UPSTREAM]...\n"
+        "                  [--data DIR] [--refresh-hours N] [--threads N] [--cache-mb N]\n"
+        "                  [--log FILE] [--log-mb N] [--pid FILE] [--index FILE]\n"
+        "                  [--metrics-listen ADDR:PORT] [--dot-listen ADDR:PORT --dot-cert FILE --dot-key FILE]\n"
+        "                  [--vip IP[/PREFIX]] [--vip-iface IFACE] [--vip-peer IP[:PORT]]...\n"
+        "       blockhead compile OUT.idx LIST...\n"
+        "       blockhead log FILE [-n N] [--blocked] [--name TEXT]\n"
+        "       blockhead report FILE [HOURS]\n"
+        "       blockhead check LIST... < names\n"
+        "       blockhead stats LIST...\n",
+        stderr);
     return 2;
 }

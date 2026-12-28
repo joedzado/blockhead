@@ -13,13 +13,11 @@
 #include <ctime>
 #include <deque>
 #include <fcntl.h>
-#include <fstream>
 #include <memory>
 #include <mutex>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <poll.h>
-#include <sstream>
 #include <sys/random.h>
 #if defined(__APPLE__)
 #include <sys/event.h>
@@ -686,10 +684,12 @@ private:
         }
         pause_checked_ns_ = now;
         bool p = false;
-        std::ifstream in(config_.data_dir + "/pause.until");
-        long long until = 0;
-        if (in >> until) {
-            p = until == -1 || until > static_cast<long long>(std::time(nullptr));
+        if (std::FILE* fp = std::fopen((config_.data_dir + "/pause.until").c_str(), "rb"); fp != nullptr) {
+            long long until = 0;
+            if (std::fscanf(fp, "%lld", &until) == 1) {
+                p = until == -1 || until > static_cast<long long>(std::time(nullptr));
+            }
+            std::fclose(fp);
         }
         paused_.store(p, std::memory_order_relaxed);
         if (now - stats_written_ns_ >= 5'000'000'000ULL && !upstreams_.empty()) {
@@ -700,8 +700,8 @@ private:
             }
             const std::string out_path = root + "/upstreams.tsv";
             const std::string tmp_path = out_path + ".tmp";
-            std::ofstream out(tmp_path, std::ios::trunc);
-            if (out) {
+            if (std::FILE* fp = std::fopen(tmp_path.c_str(), "wb"); fp != nullptr) {
+                bool ok = true;
                 for (const auto& u : upstreams_) {
                     const std::uint64_t s = u->sent.load(std::memory_order_relaxed);
                     const std::uint64_t h = u->hedges.load(std::memory_order_relaxed);
@@ -709,11 +709,20 @@ private:
                     const std::uint32_t ewma = u->rtt_us.load(std::memory_order_relaxed);
                     const std::uint64_t sum = u->rtt_sum_us.load(std::memory_order_relaxed);
                     const std::uint64_t avg = w == 0 ? 0 : sum / w;
-                    out << u->text << '\t' << s << '\t' << h << '\t' << w << '\t' << ewma << '\t' << avg << '\n';
+                    if (std::fprintf(fp, "%s\t%llu\t%llu\t%llu\t%u\t%llu\n", u->text.c_str(),
+                                     static_cast<unsigned long long>(s), static_cast<unsigned long long>(h),
+                                     static_cast<unsigned long long>(w), ewma,
+                                     static_cast<unsigned long long>(avg)) < 0) {
+                        ok = false;
+                        break;
+                    }
                 }
-                out.flush();
-                if (out) {
+                ok = ok && std::fflush(fp) == 0;
+                ok = std::fclose(fp) == 0 && ok;
+                if (ok) {
                     ::rename(tmp_path.c_str(), out_path.c_str());
+                } else {
+                    ::unlink(tmp_path.c_str());
                 }
             }
         }
@@ -853,10 +862,24 @@ private:
     // Questions in flight by hash, so that a second client asking the same
     // thing waits for the first answer: index + 1 of the first in each bucket.
     std::vector<std::uint16_t> flights_ = std::vector<std::uint16_t>(k_flight_buckets);
-    // Every upstream socket, in flight or ready. Slots are reused; the free
-    // ones are listed. Guarded by pending_mutex_.
-    std::vector<Port> ports_ = std::vector<Port>((k_pending_max * k_race_max) + (k_upstreams_max * k_ready));
+    // Every upstream socket, in flight or ready. Slots grow lazily up to
+    // k_ports_max so idle memory stays tiny. Guarded by pending_mutex_.
+    static constexpr std::size_t k_ports_max = (k_pending_max * k_race_max) + (k_upstreams_max * k_ready);
+    std::vector<Port> ports_;
     std::vector<std::uint16_t> ports_free_;
+    int alloc_port_slot() {
+        if (!ports_free_.empty()) {
+            const std::uint16_t slot = ports_free_.back();
+            ports_free_.pop_back();
+            return slot;
+        }
+        if (ports_.size() < k_ports_max) {
+            const auto slot = static_cast<std::uint16_t>(ports_.size());
+            ports_.emplace_back();
+            return slot;
+        }
+        return -1;
+    }
     Events events_;
 
     // Answers that came back cut short and are being asked again over TCP.
@@ -998,9 +1021,6 @@ bool Server::open_sockets() {
         std::fprintf(stderr, "blockhead: need between 1 and 16 upstreams\n");
         return false;
     }
-    for (std::size_t i = ports_.size(); i > 0; --i) {
-        ports_free_.push_back(static_cast<std::uint16_t>(i - 1));
-    }
     refill_ports();
     for (const auto& up : upstreams_) {
         if (!events_.ok() || (up->dot == nullptr && up->ready.empty())) {
@@ -1032,9 +1052,12 @@ int Server::claim_port(Pending& p, std::size_t leg, std::uint8_t upstream, std::
     if (!up.ready.empty()) {
         slot = up.ready.back();
         up.ready.pop_back();
-    } else if (fresh != nullptr && fresh->ok() && !ports_free_.empty()) {
-        slot = ports_free_.back();
-        ports_free_.pop_back();
+    } else if (fresh != nullptr && fresh->ok()) {
+        const int allocated = alloc_port_slot();
+        if (allocated < 0) {
+            return -1;
+        }
+        slot = static_cast<std::uint16_t>(allocated);
         ports_[slot].fd = std::move(*fresh);
         events_.add(ports_[slot].fd.get(), slot);
     } else {
@@ -1082,11 +1105,14 @@ void Server::add_ready(std::uint8_t upstream, std::size_t count) {
     for (std::size_t i = 0; i < count; ++i) {
         Fd fd = open_port(up.address);
         const std::scoped_lock lock(pending_mutex_);
-        if (!fd.ok() || ports_free_.empty()) {
+        if (!fd.ok()) {
             return;
         }
-        const std::uint16_t slot = ports_free_.back();
-        ports_free_.pop_back();
+        const int allocated = alloc_port_slot();
+        if (allocated < 0) {
+            return;
+        }
+        const auto slot = static_cast<std::uint16_t>(allocated);
         ports_[slot].fd = std::move(fd);
         ports_[slot].owner = 0;
         events_.add(ports_[slot].fd.get(), slot);
@@ -1714,16 +1740,21 @@ std::size_t Server::handle_internal(const Query& q, std::span<const std::uint8_t
         };
         std::vector<Row> rows;
         const std::string disc_path = root + "/peers-discovered.tsv";
-        if (std::ifstream pin(disc_path); pin) {
-            std::string line;
-            while (std::getline(pin, line)) {
-                std::istringstream iss(line);
-                Row r;
-                if ((iss >> r.name >> r.dns_addr >> r.web_url >> r.pk_hex >> r.seen) &&
-                    now_unix - r.seen < k_adv_ttl_s && r.pk_hex != pk_hex && r.web_url != web_url) {
-                    rows.push_back(std::move(r));
+        if (std::FILE* pin = std::fopen(disc_path.c_str(), "rb"); pin != nullptr) {
+            char lbuf[1024];
+            while (std::fgets(lbuf, sizeof(lbuf), pin) != nullptr) {
+                char c_name[256]{};
+                char c_dns[256]{};
+                char c_web[256]{};
+                char c_pk[256]{};
+                long long seen = 0;
+                if (std::sscanf(lbuf, "%255s %255s %255s %255s %lld", c_name, c_dns, c_web, c_pk, &seen) == 5 &&
+                    now_unix - seen < k_adv_ttl_s && c_pk != pk_hex && c_web != web_url) {
+                    rows.push_back(
+                        Row{.name = c_name, .dns_addr = c_dns, .web_url = c_web, .pk_hex = c_pk, .seen = seen});
                 }
             }
+            std::fclose(pin);
         }
         if (rows.size() >= k_discovered_cap) {
             rows.erase(rows.begin(), rows.begin() + static_cast<std::ptrdiff_t>(rows.size() - k_discovered_cap + 1));
@@ -1735,15 +1766,21 @@ std::size_t Server::handle_internal(const Query& q, std::span<const std::uint8_t
                            .seen = now_unix});
 
         const std::string tmp_path = disc_path + ".tmp";
-        std::ofstream pout(tmp_path, std::ios::trunc);
-        if (!pout) {
+        std::FILE* pout = std::fopen(tmp_path.c_str(), "wb");
+        if (pout == nullptr) {
             return refuse();
         }
+        bool wok = true;
         for (const auto& r : rows) {
-            pout << r.name << '\t' << r.dns_addr << '\t' << r.web_url << '\t' << r.pk_hex << '\t' << r.seen << '\n';
+            if (std::fprintf(pout, "%s\t%s\t%s\t%s\t%lld\n", r.name.c_str(), r.dns_addr.c_str(), r.web_url.c_str(),
+                             r.pk_hex.c_str(), r.seen) < 0) {
+                wok = false;
+                break;
+            }
         }
-        pout.flush();
-        if (!pout || ::rename(tmp_path.c_str(), disc_path.c_str()) != 0) {
+        wok = wok && std::fflush(pout) == 0;
+        wok = std::fclose(pout) == 0 && wok;
+        if (!wok || ::rename(tmp_path.c_str(), disc_path.c_str()) != 0) {
             ::unlink(tmp_path.c_str());
             return refuse();
         }

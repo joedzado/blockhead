@@ -101,6 +101,10 @@ public:
         return stats_;
     }
     [[nodiscard]] std::string_view rule_text(std::uint32_t rule) const {
+        if (mmap_base_ != nullptr) {
+            const auto& mp = m_patterns_[rule];
+            return {m_strings_.data() + mp.text_off, mp.text_len};
+        }
         return patterns_[rule].text;
     }
     [[nodiscard]] std::size_t memory_bytes() const;
@@ -131,24 +135,48 @@ private:
         std::uint32_t head = 0; // by_suffix_ only: four bytes a match has at a label start, or 0
     };
 
+    struct MappedToken {
+        Token::Kind kind;
+        std::uint8_t pad[3]{};
+        std::uint32_t lit_off;
+        std::uint32_t lit_len;
+    };
+    struct MappedPattern {
+        std::uint64_t needs;
+        std::uint32_t tok_off;
+        std::uint32_t tok_len;
+        std::uint32_t text_off;
+        std::uint32_t text_len;
+        std::uint32_t re_idx; // 0xFFFFFFFFU when not a regex rule
+        Start start;
+        std::uint8_t end_anchor;
+        std::uint8_t on_url;
+        std::uint8_t rank;
+        std::uint8_t list;
+        std::uint8_t pad[3]{};
+    };
+
     [[nodiscard]] bool pattern_matches(const Pattern& p, std::string_view host, std::uint32_t valid_prefix) const;
+    [[nodiscard]] bool pattern_matches_mapped(const MappedPattern& p, std::string_view host,
+                                              std::uint32_t valid_prefix) const;
     void consider(const Pattern& p, std::uint32_t index, std::string_view host, std::uint32_t valid_prefix,
                   int& best_rank, Verdict& best) const;
+    void consider_idx(std::uint32_t index, std::string_view host, std::uint32_t valid_prefix, int& best_rank,
+                      Verdict& best) const;
 
     // The plain names as 64-bit hashes, grouped by the hash's top bits into
     // lines of at most 64. buckets_[n] is where line n starts in tags_,
-    // hashes_ and meta_, which hold one entry a name in the same order: a
-    // one-byte tag to compare 64 at a time, then the rest. Of the 64 bits the
-    // line number and tag hold the top ones and hashes_ and meta_ the low 40,
-    // so about 61 are compared and none is stored twice: 7 bytes a name.
+    // entries_ holds one uint32_t per name in the same order as tags_: the low
+    // 24 bits of the hash above the 8-bit rule kind and list. Together with
+    // the line number and 8-bit tag, 45+ hash bits are compared for typical
+    // lists and none is stored twice: 5 bytes a name.
     static constexpr std::size_t k_line = 64;
     // On pages of their own: sized exactly, and gone from the process the
     // moment a reload replaces them.
     template<typename T>
     using Paged = std::vector<T, PageAllocator<T>>;
-    Paged<std::uint8_t> tags_;    // with 64 spare bytes, so a 64-byte read never leaves it
-    Paged<std::uint32_t> hashes_; // bits 0-31
-    Paged<std::uint16_t> meta_;   // bits 32-39 above the rule's kind and list
+    Paged<std::uint8_t> tags_;     // with 64 spare bytes, so a 64-byte read never leaves it
+    Paged<std::uint32_t> entries_; // bits 0-23 of hash in [31:8], kind+list meta in [7:0]
     Paged<std::uint32_t> buckets_;
     unsigned line_shift_ = 64;
     std::uint64_t label_counts_ = 0;
@@ -200,8 +228,7 @@ private:
     void* mmap_base_ = nullptr;
     std::size_t mmap_size_ = 0;
     std::span<const std::uint8_t> m_tags_;
-    std::span<const std::uint32_t> m_hashes_;
-    std::span<const std::uint16_t> m_meta_;
+    std::span<const std::uint32_t> m_entries_;
     std::span<const std::uint32_t> m_buckets_;
     std::span<const std::uint64_t> m_gram_bits_;
     std::span<const std::uint64_t> m_long_bits_;
@@ -211,6 +238,10 @@ private:
     std::span<const Gram> m_by_suffix_;
     std::span<const std::uint32_t> m_always_;
     std::span<const HostAddress> m_host_addresses_;
+    std::span<const MappedPattern> m_patterns_;
+    std::span<const MappedToken> m_tokens_;
+    std::span<const char> m_strings_;
+    std::vector<Regex> m_regexes_;
 };
 
 } // namespace blockhead

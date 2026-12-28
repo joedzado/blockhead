@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 580" width="840" height="580" role="img" aria-label="REAL ESP32-C3 SILICON — BLOCKHEAD v3 vs ESP32-C3-ADBLOCK (5-PASS A/B)">
+  <defs><style>
+    :root {
+      --bg: #f4f3ef; --ink: #111211; --dim: #5d5e59; --faint: #8c8c84;
+      --rule: #d6d4cc; --rule-strong: #111211; --wash: #e8e6de;
+      --signal: #0d7a7f; --warn: #b45309; --mid: #7d7e76;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f100f; --ink: #eeede8; --dim: #9a9b93; --faint: #676861;
+        --rule: #252623; --rule-strong: #eeede8; --wash: #1a1b19;
+        --signal: #2dd4bf; --warn: #fbbf24; --mid: #7d7e76;
+      }
+    }
+    .bg { fill: var(--bg); stroke: var(--rule); }
+    .h1 { font-family: var(--mono); fill: var(--ink); font-size: 14px; font-weight: 700; letter-spacing: 0.04em; }
+    .sub { font-family: var(--mono); fill: var(--dim); font-size: 11px; }
+    .gh { font-family: var(--mono); fill: var(--dim); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; }
+    .lbl { font-family: var(--mono); font-size: 12px; fill: var(--dim); }
+    .lbl-bh { font-family: var(--mono); font-size: 12px; fill: var(--ink); font-weight: 600; }
+    .val { font-family: var(--mono); fill: var(--dim); font-size: 12px; }
+    .val-bh { font-family: var(--mono); fill: var(--ink); font-size: 12px; font-weight: 600; }
+    .mul { font-family: var(--mono); fill: var(--signal); font-size: 11px; font-weight: 700; }
+    .track { fill: var(--wash); }
+    .bar-bh { fill: var(--signal); }
+    .bar-alt { fill: var(--warn); }
+    .bar-comp { fill: var(--mid); }
+    .rule-strong { stroke: var(--rule-strong); }
+    .rule { stroke: var(--rule); }
+    .foot { font-family: var(--mono); fill: var(--faint); font-size: 10.5px; }
+  </style></defs>
+  <rect x="0.5" y="0.5" width="839" height="579" class="bg"/>
+  <rect x="24" y="21" width="8" height="8" class="bar-bh"/>
+  <text x="40" y="30" class="h1">REAL ESP32-C3 SILICON — BLOCKHEAD v3 vs ESP32-C3-ADBLOCK (5-PASS A/B)</text>
+  <text x="24" y="50" class="sub">160 MHz RISC-V · 4 MB DIO SPI Flash · 225,770 rules · 0/80 parity diffs · lower is better</text>
+  <line x1="24" y1="64" x2="816" y2="64" class="rule-strong"/>
+  <text x="24" y="92" class="gh">MATCHER RAM (BYTES, LOG SCALE)</text>
+  <text x="24" y="114" class="lbl-bh">Blockhead (XIP + SWAR)</text>
+  <rect x="268" y="103" width="402" height="14" class="track"/>
+  <rect x="268" y="103" width="48.5" height="14" class="bar-bh"/>
+  <text x="744" y="114" text-anchor="end" class="val-bh">112 B</text>
+  <text x="816" y="114" text-anchor="end" class="mul">220x less</text>
+  <text x="24" y="138" class="lbl">esp32-c3-adblock</text>
+  <rect x="268" y="127" width="402" height="14" class="track"/>
+  <rect x="268" y="127" width="372.9" height="14" class="bar-alt"/>
+  <text x="744" y="138" text-anchor="end" class="val">24,660 B</text>
+  <line x1="24" y1="164" x2="816" y2="164" class="rule"/>
+  <text x="24" y="184" class="gh">COLD ALLOWED LOOKUP (US, LOG SCALE)</text>
+  <text x="24" y="206" class="lbl-bh">Blockhead (0 B cache)</text>
+  <rect x="268" y="195" width="402" height="14" class="track"/>
+  <rect x="268" y="195" width="78.7" height="14" class="bar-bh"/>
+  <text x="744" y="206" text-anchor="end" class="val-bh">8.6 us</text>
+  <text x="816" y="206" text-anchor="end" class="mul">16.3x</text>
+  <text x="24" y="230" class="lbl">esp32-c3-adblock (spi+cache)</text>
+  <rect x="268" y="219" width="402" height="14" class="track"/>
+  <rect x="268" y="219" width="207.7" height="14" class="bar-alt"/>
+  <text x="744" y="230" text-anchor="end" class="val">30.2 us</text>
+  <text x="816" y="230" text-anchor="end" class="mul">3.5x</text>
+  <text x="24" y="254" class="lbl">esp32-c3-adblock (xip cold)</text>
+  <rect x="268" y="243" width="402" height="14" class="track"/>
+  <rect x="268" y="243" width="285.7" height="14" class="bar-comp"/>
+  <text x="744" y="254" text-anchor="end" class="val">64.5 us</text>
+  <text x="816" y="254" text-anchor="end" class="mul">7.5x</text>
+  <text x="24" y="278" class="lbl">esp32-c3-adblock (spi cold)</text>
+  <rect x="268" y="267" width="402" height="14" class="track"/>
+  <rect x="268" y="267" width="365.2" height="14" class="bar-comp"/>
+  <text x="744" y="278" text-anchor="end" class="val">139.8 us</text>
+  <line x1="24" y1="304" x2="816" y2="304" class="rule"/>
+  <text x="24" y="324" class="gh">COLD BLOCKED LOOKUP (US, LOG SCALE)</text>
+  <text x="24" y="346" class="lbl-bh">Blockhead (0 B cache)</text>
+  <rect x="268" y="335" width="402" height="14" class="track"/>
+  <rect x="268" y="335" width="71.2" height="14" class="bar-bh"/>
+  <text x="744" y="346" text-anchor="end" class="val-bh">8.0 us</text>
+  <text x="816" y="346" text-anchor="end" class="mul">13.1x</text>
+  <text x="24" y="370" class="lbl">esp32-c3-adblock (spi+cache)</text>
+  <rect x="268" y="359" width="402" height="14" class="track"/>
+  <rect x="268" y="359" width="198.9" height="14" class="bar-alt"/>
+  <text x="744" y="370" text-anchor="end" class="val">27.7 us</text>
+  <text x="816" y="370" text-anchor="end" class="mul">3.5x</text>
+  <text x="24" y="394" class="lbl">esp32-c3-adblock (xip cold)</text>
+  <rect x="268" y="383" width="402" height="14" class="track"/>
+  <rect x="268" y="383" width="258.5" height="14" class="bar-comp"/>
+  <text x="744" y="394" text-anchor="end" class="val">49.5 us</text>
+  <text x="816" y="394" text-anchor="end" class="mul">6.2x</text>
+  <text x="24" y="418" class="lbl">esp32-c3-adblock (spi cold)</text>
+  <rect x="268" y="407" width="402" height="14" class="track"/>
+  <rect x="268" y="407" width="335.4" height="14" class="bar-comp"/>
+  <text x="744" y="418" text-anchor="end" class="val">104.6 us</text>
+  <line x1="24" y1="444" x2="816" y2="444" class="rule"/>
+  <text x="24" y="464" class="gh">INDEX INIT TIME (MS, LOG SCALE)</text>
+  <text x="24" y="486" class="lbl-bh">Blockhead (XIP mmap)</text>
+  <rect x="268" y="475" width="402" height="14" class="track"/>
+  <rect x="268" y="475" width="31.1" height="14" class="bar-bh"/>
+  <text x="744" y="486" text-anchor="end" class="val-bh">0.09 ms</text>
+  <text x="816" y="486" text-anchor="end" class="mul">709x</text>
+  <text x="24" y="510" class="lbl">esp32-c3-adblock (4096 reads)</text>
+  <rect x="268" y="499" width="402" height="14" class="track"/>
+  <rect x="268" y="499" width="378.2" height="14" class="bar-alt"/>
+  <text x="744" y="510" text-anchor="end" class="val">63.8 ms</text>
+  <line x1="24" y1="546" x2="816" y2="546" class="rule"/>
+  <text x="24" y="566" class="foot">Measured 2026-12-27 on ESP32-C3 rev v0.2. Blockhead uses 0 B matcher tables (XIP + SWAR).</text>
+</svg>

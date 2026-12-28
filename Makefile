@@ -12,44 +12,66 @@ ifeq ($(TARGET_OS),Darwin)
 HARDEN    += -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST
 endif
 OPT       ?= -O2 -DNDEBUG
+COLD_OPT  ?= $(if $(findstring -O2,$(OPT)),-Os -DNDEBUG,$(OPT))
+LTO       ?= 0
 # ARCH="-arch x86_64" builds the Intel form (runs under Rosetta on an ARM Mac).
 ARCH      ?=
 # Optional DNS-over-TLS support (`make TLS=1`).
 TLS             ?= 0
 TLS_VERSION     ?= openssl-3.6
 OPENSSL_PREFIX  ?=
-CXXFLAGS  := $(STD) $(WARN) $(HARDEN) $(OPT) $(ARCH) -Iinclude -MMD -MP -fno-rtti
+BASE_CXXFLAGS := $(STD) $(WARN) $(HARDEN) $(ARCH) -Iinclude -MMD -MP -fno-rtti
+ifeq ($(LTO),1)
+BASE_CXXFLAGS += -flto
+endif
+CXXFLAGS      := $(BASE_CXXFLAGS) $(OPT)
+COLD_CXXFLAGS := $(BASE_CXXFLAGS) $(COLD_OPT)
 ifeq ($(TARGET_OS),Darwin)
 LDFLAGS   ?= -Wl,-dead_strip -Wl,-x
 else
-CXXFLAGS  += -ffunction-sections -fdata-sections -pthread
-LDFLAGS   ?= -Wl,--gc-sections -s -pthread
+CXXFLAGS      += -ffunction-sections -fdata-sections -pthread
+COLD_CXXFLAGS += -ffunction-sections -fdata-sections -pthread
+LDFLAGS       ?= -Wl,--gc-sections -s -pthread
+endif
+ifeq ($(LTO),1)
+LDFLAGS   += -flto
 endif
 LDFLAGS   += $(ARCH)
 LDLIBS    :=
 ifeq ($(TLS),1)
-CXXFLAGS  += -DBLOCKHEAD_TLS
+CXXFLAGS      += -DBLOCKHEAD_TLS
+COLD_CXXFLAGS += -DBLOCKHEAD_TLS
 ifneq ($(OPENSSL_PREFIX),)
-CXXFLAGS  += -I$(OPENSSL_PREFIX)/include
-LDFLAGS   += -L$(OPENSSL_PREFIX)/lib
-LDLIBS    += -lssl -lcrypto
+CXXFLAGS      += -I$(OPENSSL_PREFIX)/include
+COLD_CXXFLAGS += -I$(OPENSSL_PREFIX)/include
+LDFLAGS       += -L$(OPENSSL_PREFIX)/lib
+LDLIBS        += -lssl -lcrypto
 else ifneq ($(shell pkg-config --exists openssl 2>/dev/null && echo ok),)
-CXXFLAGS  += $(shell pkg-config --cflags openssl)
-LDLIBS    += $(shell pkg-config --libs openssl)
+CXXFLAGS      += $(shell pkg-config --cflags openssl)
+COLD_CXXFLAGS += $(shell pkg-config --cflags openssl)
+LDLIBS        += $(shell pkg-config --libs openssl)
 else ifeq ($(TARGET_OS),Darwin)
-CXXFLAGS  += -I/opt/homebrew/opt/openssl@3/include
-LDFLAGS   += -L/opt/homebrew/opt/openssl@3/lib
-LDLIBS    += -lssl -lcrypto
+CXXFLAGS      += -I/opt/homebrew/opt/openssl@3/include
+COLD_CXXFLAGS += -I/opt/homebrew/opt/openssl@3/include
+LDFLAGS       += -L/opt/homebrew/opt/openssl@3/lib
+LDLIBS        += -lssl -lcrypto
 else
-LDLIBS    += -lssl -lcrypto
+LDLIBS        += -lssl -lcrypto
 endif
 endif
 BUILD     ?= build
 
-LIB_SRC  := src/regex.cpp src/rules.cpp src/wire.cpp src/cache.cpp src/responder.cpp src/log.cpp src/lists.cpp src/config.cpp src/dot.cpp src/vip.cpp src/server.cpp
+HOT_SRC  := src/regex.cpp src/rules.cpp src/wire.cpp src/cache.cpp src/responder.cpp src/server.cpp
+COLD_SRC := src/log.cpp src/lists.cpp src/config.cpp src/dot.cpp src/vip.cpp
+LIB_SRC  := $(HOT_SRC) $(COLD_SRC)
 LIB_OBJ  := $(LIB_SRC:%.cpp=$(BUILD)/%.o)
+COLD_OBJ := $(BUILD)/src/main.o $(COLD_SRC:%.cpp=$(BUILD)/%.o)
 
 all: $(BUILD)/blockhead $(BUILD)/bench_filter
+
+$(COLD_OBJ): $(BUILD)/%.o: %.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(COLD_CXXFLAGS) -c $< -o $@
 
 $(BUILD)/%.o: %.cpp
 	@mkdir -p $(dir $@)
